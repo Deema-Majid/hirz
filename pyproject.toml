@@ -53,6 +53,10 @@ src = ["src", "tests", "scripts"]
 select = ["E", "F", "I", "B", "UP", "N", "W", "RUF", "SIM", "PL"]
 ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module instead
 
+[tool.ruff.lint.per-file-ignores]
+# Regex alternations in Arabic are kept on one line each for readability.
+"src/hirz/baseline_ar.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
