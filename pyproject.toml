@@ -65,6 +65,8 @@ ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module
 "src/hirz/normalize.py" = ["RUF001", "RUF002", "RUF003", "PLE2502", "PLE2515", "PLR0911"]
 "tests/test_normalize.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502", "E501"]
 "tests/test_model.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502"]
+# Report builders assemble one long document; splitting them hurts readability.
+"scripts/phase1a_report.py" = ["PLR0915"]
 
 [tool.mypy]
 python_version = "3.11"
