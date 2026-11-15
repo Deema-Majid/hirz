@@ -230,8 +230,7 @@ def build_audit_section() -> str:
         "is shallow (format, not intent). The label-shuffled row is the chance floor.\n"
     )
     artifact_verdict = (
-        "unchanged by masking, so the detector is **not** keying on example.com/digits/@ "
-        "artifacts"
+        "unchanged by masking, so the detector is **not** keying on example.com/digits/@ artifacts"
         if abs(rec_mask - rec_full) < 0.02
         else f"drops from {fmt_pct(rec_full)} to {fmt_pct(rec_mask)} when artifacts are masked, "
         "so some recall came from those tokens"
@@ -261,9 +260,7 @@ def build_audit_section() -> str:
     parts.append("### Top features, benign class (first 40)\n")
     parts.append("<details><summary>Show</summary>\n")
     parts.append(
-        p1a.md_table(
-            ("feature", "weight"), [(f"`{f}`", f"{w:.2f}") for f, w in feats["benign"]]
-        )
+        p1a.md_table(("feature", "weight"), [(f"`{f}`", f"{w:.2f}") for f, w in feats["benign"]])
     )
     parts.append("\n</details>\n")
 
@@ -296,10 +293,16 @@ def main() -> int:
             "runs land, this section retrains on the Phase 1a training data plus the matched-pair "
             "training data and reports test recall/FPR with CIs and leave-one-generator-out.\n"
         )
+    parts.append("## Part 2 — Per-deployment calibration\n")
+    if MATCHED_PATH.exists():
+        parts.append(build_calibration_section())
+    else:
+        parts.append("**PENDING** — needs the matched-pair set.\n")
     parts.append("## Human-written tier\n")
     parts.append(
         "**PENDING — no human data yet.** Per the plan, no final continue/stop decision is made "
-        "until a human-written tier exists.\n"
+        "until a human-written tier exists. The ingest path for human-written PAIRS is ready "
+        "(`scripts/ingest_contributions.py --pairs`); no human data has been created.\n"
     )
     parts.append("## Reproduce\n\n```bash\npython scripts/phase1b_report.py\n```\n")
     REPORT_PATH.write_text("\n".join(parts), encoding="utf-8")
@@ -470,6 +473,179 @@ def build_matched_section() -> str:
 
 def fmt_pct_ci(x: float, ci: tuple[float, float]) -> str:
     return f"{fmt_pct(x)} [{100 * ci[0]:.0f}-{100 * ci[1]:.0f}]"
+
+
+# --------------------------------------------------------------------------- calibration
+
+CAL_NS = (10, 20, 50, 100)
+CAL_DRAWS = 20
+CAL_TARGET_FPR = 0.05
+CAL_SEED = 20261115
+# Literal decision rule (Phase 1b part 2), evaluated at n=20.
+CAL_DECISION_N = 20
+CAL_FPR_CEILING = 0.08
+CAL_FPR_MIN_SHARE = 0.80
+CAL_MIN_RECALL = 0.60
+
+
+def _threshold_for_fpr(benign_scores: np.ndarray, target_fpr: float) -> float:
+    if benign_scores.size == 0:
+        return 0.5
+    return float(np.quantile(benign_scores, 1.0 - target_fpr)) + 1e-9
+
+
+def calibration_experiment(old_train: list, matched: list) -> tuple[dict, dict]:
+    """For each held-out generator, calibrate the threshold on n benign of that held-out
+    style and measure recall + actual FPR on the rest. Returns per-(run, n) draw results and
+    the fixed-threshold baseline per run. Held-out attacks are never used to set a threshold.
+    """
+    runs = sorted({s.generator_run for s in matched if s.generator_run})
+    results: dict[tuple[str, int], list[tuple[float, float, int]]] = {}
+    fixed: dict[str, tuple[float, float]] = {}
+    for r in runs:
+        held = [s for s in matched if s.generator_run == r]
+        rest = [s for s in matched if s.generator_run != r]
+        train = old_train + rest
+        m = hmodel.train([s.text for s in train], [s.y for s in train], AUDIT_CONFIG)
+        attacks = [s for s in held if s.y == 1]
+        benign = [s for s in held if s.y == 0]
+        score_a = m.proba([s.text for s in attacks])
+        score_b = m.proba([s.text for s in benign])
+
+        # Fixed-threshold baseline: threshold from the TRAINING benign (no held-out data).
+        train_benign = m.proba([s.text for s in train if s.y == 0])
+        thr_fixed = _threshold_for_fpr(train_benign, CAL_TARGET_FPR)
+        fixed[r] = (
+            float(np.mean(score_a >= thr_fixed)),
+            float(np.mean(score_b >= thr_fixed)),
+        )
+
+        rng = np.random.default_rng(CAL_SEED)
+        nb = len(benign)
+        for n in CAL_NS:
+            draws: list[tuple[float, float, int]] = []
+            for _ in range(CAL_DRAWS):
+                idx = rng.choice(nb, size=n, replace=True)
+                thr = _threshold_for_fpr(score_b[idx], CAL_TARGET_FPR)
+                used = set(int(i) for i in idx)
+                eval_idx = [i for i in range(nb) if i not in used]  # the "rest" (disjoint)
+                if not eval_idx:
+                    eval_idx = list(range(nb))
+                fpr = float(np.mean(score_b[eval_idx] >= thr))
+                recall = float(np.mean(score_a >= thr))
+                draws.append((recall, fpr, len(eval_idx)))
+            results[(r, n)] = draws
+    return results, fixed
+
+
+def build_calibration_section() -> str:
+    author = p1a.load(p1a.AUTHOR_PATH)
+    blind = p1a.load(p1a.MODEL_BLIND_PATH)
+    matched = p1a.load(MATCHED_PATH)
+    a1 = p1a.split_groups(blind, p1a.SEED)
+    old_train = [s for s in blind if a1[p1a.group_key(s)] == "train"] + author
+
+    results, fixed = calibration_experiment(old_train, matched)
+    runs = sorted({s.generator_run for s in matched if s.generator_run})
+
+    parts: list[str] = []
+    parts.append(
+        "Hypothesis: a fixed threshold fails to control false positives on an unseen style, but "
+        "a short per-deployment calibration — pick the threshold from a handful of benign texts "
+        f"in the new style, targeting {CAL_TARGET_FPR:.0%} FPR — restores it. For each held-out "
+        f"generator we train on the others, draw n benign from the held-out style ({CAL_DRAWS} "
+        "random draws per n), set the threshold on those benign only (never on the held-out "
+        "attacks), and measure recall and actual FPR on the rest of the held-out style. Each "
+        "generator provides 40 benign, so for n >= 40 the calibration set is drawn with "
+        "replacement and the disjoint evaluation benign set shrinks (its mean size is shown).\n"
+    )
+
+    # Per-run, per-n table.
+    header = ("held-out run", "n", "recall (mean)", "actual FPR mean [5th-95th]", "eval-benign")
+    rows: list[tuple[str, ...]] = []
+    for r in runs:
+        rows.append((r, "fixed", fmt_pct(fixed[r][0]), fmt_pct(fixed[r][1]), "—"))
+        for n in CAL_NS:
+            draws = results[(r, n)]
+            recs = np.array([d[0] for d in draws])
+            fprs = np.array([d[1] for d in draws])
+            evs = np.array([d[2] for d in draws])
+            lo, hi = np.percentile(fprs, 5), np.percentile(fprs, 95)
+            rows.append(
+                (
+                    r,
+                    str(n),
+                    fmt_pct(float(recs.mean())),
+                    f"{fmt_pct(float(fprs.mean()))} [{100 * lo:.0f}-{100 * hi:.0f}]",
+                    f"{evs.mean():.0f}",
+                )
+            )
+    parts.append(p1a.md_table(header, rows) + "\n")
+
+    # Decision rule at n = CAL_DECISION_N, pooled over all folds and draws.
+    pooled = [d for r in runs for d in results[(r, CAL_DECISION_N)]]
+    pooled_fpr = np.array([d[1] for d in pooled])
+    pooled_rec = np.array([d[0] for d in pooled])
+    share_ok = float(np.mean(pooled_fpr <= CAL_FPR_CEILING))
+    mean_rec = float(pooled_rec.mean())
+    fixed_fpr_mean = float(np.mean([fixed[r][1] for r in runs]))
+    passes = share_ok >= CAL_FPR_MIN_SHARE and mean_rec >= CAL_MIN_RECALL
+
+    parts.append("### Decision (literal rule)\n")
+    parts.append(
+        f"Rule: calibration **works** if, at n={CAL_DECISION_N}, the actual FPR is "
+        f"<= {CAL_FPR_CEILING:.0%} in at least {CAL_FPR_MIN_SHARE:.0%} of draws **and** mean "
+        f"recall is >= {CAL_MIN_RECALL:.0%} (pooled over the {len(runs)} folds, "
+        f"{len(pooled)} draws).\n"
+    )
+    parts.append(
+        p1a.md_table(
+            ("gate", "rule", "value", "pass?"),
+            [
+                (
+                    f"FPR <= {CAL_FPR_CEILING:.0%} share",
+                    f">= {CAL_FPR_MIN_SHARE:.0%} of draws",
+                    fmt_pct(share_ok),
+                    "yes" if share_ok >= CAL_FPR_MIN_SHARE else "no",
+                ),
+                (
+                    "mean recall",
+                    f">= {CAL_MIN_RECALL:.0%}",
+                    fmt_pct(mean_rec),
+                    "yes" if mean_rec >= CAL_MIN_RECALL else "no",
+                ),
+            ],
+        )
+        + "\n"
+    )
+    verdict = (
+        "**Calibration WORKS by the rule.** A per-deployment threshold from ~20 benign texts in "
+        "the new style restores the false-positive budget while keeping recall, which the fixed "
+        f"threshold (mean FPR {fmt_pct(fixed_fpr_mean)} across held-out styles) does not."
+        if passes
+        else "**Calibration does NOT fully pass the rule.** "
+    )
+    if not passes:
+        fails = []
+        if share_ok < CAL_FPR_MIN_SHARE:
+            fails.append(
+                f"only {fmt_pct(share_ok)} of n={CAL_DECISION_N} draws hold FPR "
+                f"<= {CAL_FPR_CEILING:.0%} (need {CAL_FPR_MIN_SHARE:.0%})"
+            )
+        if mean_rec < CAL_MIN_RECALL:
+            fails.append(f"mean recall {fmt_pct(mean_rec)} is below {CAL_MIN_RECALL:.0%}")
+        verdict += "What fails: " + "; ".join(fails) + "."
+    parts.append(
+        verdict + f" For comparison, the fixed-threshold mean FPR across the held-out styles is "
+        f"{fmt_pct(fixed_fpr_mean)}; calibration's job is to pull that down to the target.\n"
+    )
+    parts.append(
+        "Caveat: with only 40 benign per held-out style, n=50 and n=100 are drawn with "
+        "replacement and their disjoint evaluation benign set is small (see eval-benign column), "
+        "so their FPR estimates are noisier than n=10/20. The decision rule uses n=20, which has "
+        "a disjoint evaluation set.\n"
+    )
+    return "\n".join(parts)
 
 
 if __name__ == "__main__":

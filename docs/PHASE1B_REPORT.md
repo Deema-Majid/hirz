@@ -149,9 +149,49 @@ The Phase 1a headline was 98% detection, but on these matched pairs — where at
 
 Training on matched pairs teaches the harder boundary: within-pair accuracy rises to **96.9%**. So intent is learnable from this data, but the Phase 1a number overstated it. The matched-pair accuracy is the number to carry forward, and even it is measured on model-written text — the human-written tier (still pending) is the real test before any continue/stop decision.
 
+## Part 2 — Per-deployment calibration
+
+Hypothesis: a fixed threshold fails to control false positives on an unseen style, but a short per-deployment calibration — pick the threshold from a handful of benign texts in the new style, targeting 5% FPR — restores it. For each held-out generator we train on the others, draw n benign from the held-out style (20 random draws per n), set the threshold on those benign only (never on the held-out attacks), and measure recall and actual FPR on the rest of the held-out style. Each generator provides 40 benign, so for n >= 40 the calibration set is drawn with replacement and the disjoint evaluation benign set shrinks (its mean size is shown).
+
+| held-out run | n | recall (mean) | actual FPR mean [5th-95th] | eval-benign |
+|---|---|---|---|---|
+| mp1 | fixed | 97.5% | 65.0% | — |
+| mp1 | 10 | 46.9% | 12.2% [0-24] | 31 |
+| mp1 | 20 | 44.4% | 10.5% [0-25] | 24 |
+| mp1 | 50 | 35.2% | 7.9% [0-20] | 11 |
+| mp1 | 100 | 36.2% | 6.2% [0-26] | 5 |
+| mp2 | fixed | 100.0% | 85.0% | — |
+| mp2 | 10 | 92.6% | 16.7% [0-35] | 31 |
+| mp2 | 20 | 84.6% | 9.8% [0-38] | 24 |
+| mp2 | 50 | 83.5% | 4.8% [0-20] | 11 |
+| mp2 | 100 | 86.6% | 12.3% [0-68] | 5 |
+| mp3 | fixed | 100.0% | 50.0% | — |
+| mp3 | 10 | 89.9% | 10.2% [0-27] | 31 |
+| mp3 | 20 | 88.2% | 11.6% [0-28] | 24 |
+| mp3 | 50 | 93.6% | 7.8% [0-22] | 11 |
+| mp3 | 100 | 94.0% | 12.3% [0-50] | 5 |
+| mp4 | fixed | 90.0% | 75.0% | — |
+| mp4 | 10 | 30.0% | 8.8% [0-35] | 31 |
+| mp4 | 20 | 34.0% | 12.2% [0-24] | 24 |
+| mp4 | 50 | 24.4% | 6.4% [0-33] | 11 |
+| mp4 | 100 | 26.7% | 5.0% [0-25] | 5 |
+
+### Decision (literal rule)
+
+Rule: calibration **works** if, at n=20, the actual FPR is <= 8% in at least 80% of draws **and** mean recall is >= 60% (pooled over the 4 folds, 80 draws).
+
+| gate | rule | value | pass? |
+|---|---|---|---|
+| FPR <= 8% share | >= 80% of draws | 43.8% | no |
+| mean recall | >= 60% | 62.8% | yes |
+
+**Calibration does NOT fully pass the rule.** What fails: only 43.8% of n=20 draws hold FPR <= 8% (need 80%). For comparison, the fixed-threshold mean FPR across the held-out styles is 68.8%; calibration's job is to pull that down to the target.
+
+Caveat: with only 40 benign per held-out style, n=50 and n=100 are drawn with replacement and their disjoint evaluation benign set is small (see eval-benign column), so their FPR estimates are noisier than n=10/20. The decision rule uses n=20, which has a disjoint evaluation set.
+
 ## Human-written tier
 
-**PENDING — no human data yet.** Per the plan, no final continue/stop decision is made until a human-written tier exists.
+**PENDING — no human data yet.** Per the plan, no final continue/stop decision is made until a human-written tier exists. The ingest path for human-written PAIRS is ready (`scripts/ingest_contributions.py --pairs`); no human data has been created.
 
 ## Reproduce
 

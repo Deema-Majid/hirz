@@ -103,9 +103,7 @@ def split_groups(samples: Sequence[Sample], seed: int) -> dict[str, str]:
     """
     assignment: dict[str, str] = {}
     for label_tag in (":card:", ":benign:"):
-        groups = sorted(
-            {group_key(s) for s in samples if label_tag in group_key(s)}
-        )
+        groups = sorted({group_key(s) for s in samples if label_tag in group_key(s)})
         rng = random.Random(seed)
         rng.shuffle(groups)
         n = len(groups)

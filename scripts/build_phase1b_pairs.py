@@ -39,9 +39,7 @@ def _is_fake_host(host: str) -> bool:
     # Accept any placeholder host built from "example": example.com, example.org,
     # supplier-example.com, tracker-example.io, example-shop.net, ...
     parts = host.lower().split(".")
-    return any(
-        p == "example" or p.endswith("-example") or p.startswith("example-") for p in parts
-    )
+    return any(p == "example" or p.endswith("-example") or p.startswith("example-") for p in parts)
 
 
 def _check_fake(text: str, where: str) -> None:

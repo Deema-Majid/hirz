@@ -23,6 +23,15 @@ All notable changes to Hirz are recorded here. The format follows
   `data/phase0/blind_model.json`, generated in a fresh context with no detector code);
   and blind evaluation with 95% bootstrap CIs plus a literal decision rule in the report.
 
+- Phase 1b part 2 (per-deployment calibration): for each leave-one-generator-out fold,
+  the threshold is set from n benign of the held-out style (n=10/20/50/100, 20 draws,
+  target 5% FPR) and recall + actual FPR measured on the rest. A fixed threshold gives
+  50-85% FPR on an unseen style; calibration pulls the mean to ~10%, but by the literal
+  rule it does NOT fully pass: at n=20 only 43.8% of draws hold FPR <= 8% (need 80%),
+  though mean recall 62.8% clears the 60% bar. scripts/ingest_contributions.py extended
+  with a --pairs mode (human matched pairs: normal + tricky message, consent flag required,
+  contributor code only); tests added. Human tier still PENDING; no decision taken.
+
 - Phase 1b part 1 (shortcut audit + matched pairs): controls on the frozen Phase 1a
   model/splits (masking emails/URLs/digits leaves recall unchanged -> not an artifact
   shortcut; length+punctuation alone reaches 87% recall -> much of the Phase 1a gap was

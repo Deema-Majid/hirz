@@ -126,6 +126,19 @@ def test_shipped_matched_pairs_valid() -> None:
     assert all(v == 2 for v in per_pair.values())
 
 
+def test_threshold_for_fpr_hits_target() -> None:
+    benign = np.linspace(0, 1, 100)
+    thr = audit._threshold_for_fpr(benign, 0.05)
+    # At most ~5% of these benign exceed the threshold.
+    assert float(np.mean(benign >= thr)) <= 0.08
+
+
+def test_calibration_constants_present() -> None:
+    assert audit.CAL_DECISION_N == 20
+    assert 0 < audit.CAL_FPR_CEILING < 1
+    assert audit.CAL_NS[0] == 10
+
+
 def test_pairwise_accuracy_counts_correctly() -> None:
     class _FakeModel:
         def proba(self, texts):
