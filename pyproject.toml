@@ -67,6 +67,7 @@ ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module
 "tests/test_model.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502"]
 # Report builders assemble one long document; splitting them hurts readability.
 "scripts/phase1a_report.py" = ["PLR0915"]
+"scripts/phase1b_report.py" = ["PLR0915", "PLR0911", "PLR0913", "PLR0917", "RUF001", "RUF003"]
 
 [tool.mypy]
 python_version = "3.11"
