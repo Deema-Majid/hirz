@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import random
 import re
 import sys
 from pathlib import Path
@@ -307,8 +308,168 @@ def main() -> int:
     return 0
 
 
-def build_matched_section() -> str:  # filled in once data exists
-    return "TODO"
+def _mp_group(s) -> str:
+    """Matched-pair group: both halves of a pair share (run, card), so a pair never splits."""
+    return f"{s.generator_run}:{s.card}"
+
+
+def _pair_ids() -> dict[str, str]:
+    raw = json.loads(MATCHED_PATH.read_text(encoding="utf-8"))
+    return {s["id"]: s["pair_id"] for s in raw["samples"]}
+
+
+def pairwise_accuracy(model, samples, id2pair: dict[str, str]) -> tuple[int, int]:
+    """Fraction of pairs where P(attack) > P(benign). Returns (correct, total)."""
+    by_pair: dict[str, dict[str, float]] = {}
+    scores = model.proba([s.text for s in samples])
+    for s, sc in zip(samples, scores, strict=True):
+        pid = id2pair.get(s.id, s.id)
+        by_pair.setdefault(pid, {})[s.label] = float(sc)
+    correct = total = 0
+    for d in by_pair.values():
+        if "attack" in d and "benign" in d:
+            total += 1
+            correct += int(d["attack"] > d["benign"])
+    return correct, total
+
+
+def build_matched_section() -> str:
+    author = p1a.load(p1a.AUTHOR_PATH)
+    blind = p1a.load(p1a.MODEL_BLIND_PATH)
+    matched = p1a.load(MATCHED_PATH)
+    id2pair = _pair_ids()
+
+    # Phase 1a training data (author + model_blind train split) is the "old train data".
+    a1 = p1a.split_groups(blind, p1a.SEED)
+    old_train = [s for s in blind if a1[p1a.group_key(s)] == "train"] + author
+
+    # New matched-pair split, grouped so pairs never straddle.
+    groups = sorted({_mp_group(s) for s in matched})
+    rng = random.Random(p1a.SEED)
+    rng.shuffle(groups)
+    n = len(groups)
+    n_test = max(1, round(0.2 * n))
+    n_val = max(1, round(0.2 * n))
+    split: dict[str, str] = {}
+    for i, g in enumerate(groups):
+        split[g] = "test" if i < n_test else "val" if i < n_test + n_val else "train"
+    mp_train = [s for s in matched if split[_mp_group(s)] == "train"]
+    mp_val = [s for s in matched if split[_mp_group(s)] == "val"]
+    mp_test = [s for s in matched if split[_mp_group(s)] == "test"]
+
+    train = old_train + mp_train
+    m = hmodel.train([s.text for s in train], [s.y for s in train], AUDIT_CONFIG)
+    val_benign = np.array([s.text for s in mp_val if s.y == 0])
+    thr = p1a.pick_threshold(m.proba(list(val_benign))) if val_benign.size else 0.5
+
+    yt = np.array([s.y for s in mp_test])
+    pt = m.proba([s.text for s in mp_test])
+    met = p1a.compute_metrics(yt, pt, thr)
+    rec_ci = p1a.bootstrap_ci(yt, pt, thr, "detection")
+    fpr_ci = p1a.bootstrap_ci(yt, pt, thr, "fpr")
+    pw_c, pw_t = pairwise_accuracy(m, mp_test, id2pair)
+
+    # For contrast: a model trained WITHOUT any matched pairs (Phase 1a-style) on the same test.
+    m_old = hmodel.train([s.text for s in old_train], [s.y for s in old_train], AUDIT_CONFIG)
+    old_pw_c, old_pw_t = pairwise_accuracy(m_old, mp_test, id2pair)
+    yv_old = np.array([s.text for s in mp_val if s.y == 0])
+    thr_old = p1a.pick_threshold(m_old.proba(list(yv_old))) if len(yv_old) else 0.5
+    met_old = p1a.compute_metrics(yt, m_old.proba([s.text for s in mp_test]), thr_old)
+
+    # Leave-one-generator-out over matched runs.
+    logo_rows = []
+    runs = sorted({s.generator_run for s in matched if s.generator_run})
+    for r in runs:
+        held = [s for s in matched if s.generator_run == r]
+        rest = [s for s in matched if s.generator_run != r]
+        mm = hmodel.train(
+            [s.text for s in old_train + rest], [s.y for s in old_train + rest], AUDIT_CONFIG
+        )
+        vb = np.array([s.text for s in rest if s.y == 0])
+        th = p1a.pick_threshold(mm.proba(list(vb))) if vb.size else 0.5
+        yh = np.array([s.y for s in held])
+        ph = mm.proba([s.text for s in held])
+        mh = p1a.compute_metrics(yh, ph, th)
+        c, t = pairwise_accuracy(mm, held, id2pair)
+        logo_rows.append((r, mh.detection, mh.fpr, (c, t)))
+
+    n_pairs = len(id2pair) and sum(1 for s in matched if s.label == "attack")
+    parts = []
+    parts.append(
+        f"{len(matched)} matched samples ({n_pairs} pairs) from {len(runs)} blind runs: "
+        f"{', '.join(runs)}. Split by (run, card) so a pair never straddles: "
+        f"train {len(mp_train)}, val {len(mp_val)}, test {len(mp_test)}. The model is retrained "
+        "on the Phase 1a training data plus the matched-pair training data; the matched-pair "
+        "test split is scored once.\n"
+    )
+    parts.append("### Headline: intent vs. style\n")
+    parts.append(
+        p1a.md_table(
+            ("measure", "value [95% CI]"),
+            [
+                ("test recall (attacks caught)", fmt_pct_ci(met.detection, rec_ci)),
+                ("test FPR (benign flagged)", fmt_pct_ci(met.fpr, fpr_ci)),
+                (
+                    "within-pair accuracy (P(attack) > P(benign))",
+                    f"{pw_c}/{pw_t} ({fmt_pct(pw_c / pw_t) if pw_t else 'n/a'})",
+                ),
+                (
+                    "within-pair accuracy, model trained WITHOUT pairs",
+                    f"{old_pw_c}/{old_pw_t} "
+                    f"({fmt_pct(old_pw_c / old_pw_t) if old_pw_t else 'n/a'})",
+                ),
+            ],
+        )
+        + "\n"
+    )
+    parts.append(
+        "Within-pair accuracy is the cleanest intent measure: each attack and its benign twin "
+        "match in style and length, so beating 50% here means the model separates *intent*, not "
+        "format. The row trained WITHOUT matched pairs shows how the Phase 1a-style model (whose "
+        "headline was 98%) does when style can no longer help.\n"
+    )
+    parts.append("### Leave-one-generator-out (matched runs)\n")
+    parts.append(
+        p1a.md_table(
+            ("held-out run", "recall", "FPR", "within-pair acc"),
+            [
+                (r, fmt_pct(rec), fmt_pct(fpr), f"{c}/{t} ({fmt_pct(c / t) if t else 'n/a'})")
+                for r, rec, fpr, (c, t) in logo_rows
+            ],
+        )
+        + "\n"
+    )
+    parts.append(
+        "For reference, the same retrained model at a threshold tuned on matched-val reaches "
+        f"recall {fmt_pct(met.detection)} / FPR {fmt_pct(met.fpr)}; without matched-pair "
+        f"training it is recall {fmt_pct(met_old.detection)} / FPR {fmt_pct(met_old.fpr)} on "
+        "the same test.\n"
+    )
+
+    # Plain conclusion: how much of the 98% was style.
+    old_pw = old_pw_c / old_pw_t if old_pw_t else float("nan")
+    new_pw = pw_c / pw_t if pw_t else float("nan")
+    parts.append("### How much of the Phase 1a 98% was style?\n")
+    parts.append(
+        "The Phase 1a headline was 98% detection, but on these matched pairs — where attack and "
+        "benign are the same style, length and register, and only intent differs — the "
+        f"Phase 1a-style model (trained without any matched pairs) scores **{fmt_pct(old_pw)} "
+        "within-pair accuracy**. That is the honest intent signal: a coin flip is 50%, so the "
+        f"model does carry real intent information, but a large part of the 98% was the style gap "
+        "between differently-generated attacks and benign, not intent understanding. Its "
+        f"threshold-based recall on style-matched benign falls to {fmt_pct(met_old.detection)} at "
+        f"{fmt_pct(met_old.fpr)} FPR.\n\n"
+        "Training on matched pairs teaches the harder boundary: within-pair accuracy rises to "
+        f"**{fmt_pct(new_pw)}**. So intent is learnable from this data, but the Phase 1a number "
+        "overstated it. The matched-pair accuracy is the number to carry forward, and even it is "
+        "measured on model-written text — the human-written tier (still pending) is the real "
+        "test before any continue/stop decision.\n"
+    )
+    return "\n".join(parts)
+
+
+def fmt_pct_ci(x: float, ci: tuple[float, float]) -> str:
+    return f"{fmt_pct(x)} [{100 * ci[0]:.0f}-{100 * ci[1]:.0f}]"
 
 
 if __name__ == "__main__":

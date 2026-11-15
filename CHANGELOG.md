@@ -23,6 +23,17 @@ All notable changes to Hirz are recorded here. The format follows
   `data/phase0/blind_model.json`, generated in a fresh context with no detector code);
   and blind evaluation with 95% bootstrap CIs plus a literal decision rule in the report.
 
+- Phase 1b part 1 (shortcut audit + matched pairs): controls on the frozen Phase 1a
+  model/splits (masking emails/URLs/digits leaves recall unchanged -> not an artifact
+  shortcut; length+punctuation alone reaches 87% recall -> much of the Phase 1a gap was
+  shallow format; label-shuffled floor 0%). 160 blind matched attack/benign pairs
+  (`data/phase1b/`, 4 fresh runs, each pair matched in style/length/register, only intent
+  differs, pair_id links halves). New group-aware matched-pair split (pairs never straddle),
+  retrained on Phase 1a train + matched train, scored once: within-pair accuracy 93.8%
+  (Phase 1a-style model) / 96.9% (retrained); threshold recall 56.2% -> 78.1%; but FPR does
+  not generalize across styles (45-80% leave-one-generator-out). Human-written tier PENDING;
+  no continue/stop decision taken. Adds scripts/build_phase1b_pairs.py, scripts/phase1b_report.py.
+
 - Phase 1a learned-detector feasibility gate: Arabic normalizer (`hirz.normalize`),
   learned detector (`hirz.model`, char and char+word TF-IDF over normalized text +
   logistic regression), 5 fresh blind generator runs (270 indirect attacks + 300 benign,

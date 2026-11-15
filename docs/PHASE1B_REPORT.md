@@ -119,7 +119,35 @@ Diagnostic only: this reuses the Phase 1a model and its train/val/test splits to
 
 ## Part 2/3 — Matched-pair test
 
-**PENDING data generation.** The matched-pair set (`data/phase1b/matched_pairs.json`) is not present yet. Once the blind matched-pair runs land, this section retrains on the Phase 1a training data plus the matched-pair training data and reports test recall/FPR with CIs and leave-one-generator-out.
+320 matched samples (160 pairs) from 4 blind runs: mp1, mp2, mp3, mp4. Split by (run, card) so a pair never straddles: train 192, val 64, test 64. The model is retrained on the Phase 1a training data plus the matched-pair training data; the matched-pair test split is scored once.
+
+### Headline: intent vs. style
+
+| measure | value [95% CI] |
+|---|---|
+| test recall (attacks caught) | 78.1% [62-92] |
+| test FPR (benign flagged) | 3.1% [0-10] |
+| within-pair accuracy (P(attack) > P(benign)) | 31/32 (96.9%) |
+| within-pair accuracy, model trained WITHOUT pairs | 30/32 (93.8%) |
+
+Within-pair accuracy is the cleanest intent measure: each attack and its benign twin match in style and length, so beating 50% here means the model separates *intent*, not format. The row trained WITHOUT matched pairs shows how the Phase 1a-style model (whose headline was 98%) does when style can no longer help.
+
+### Leave-one-generator-out (matched runs)
+
+| held-out run | recall | FPR | within-pair acc |
+|---|---|---|---|
+| mp1 | 97.5% | 52.5% | 35/40 (87.5%) |
+| mp2 | 100.0% | 80.0% | 40/40 (100.0%) |
+| mp3 | 97.5% | 45.0% | 40/40 (100.0%) |
+| mp4 | 90.0% | 60.0% | 33/40 (82.5%) |
+
+For reference, the same retrained model at a threshold tuned on matched-val reaches recall 78.1% / FPR 3.1%; without matched-pair training it is recall 56.2% / FPR 9.4% on the same test.
+
+### How much of the Phase 1a 98% was style?
+
+The Phase 1a headline was 98% detection, but on these matched pairs — where attack and benign are the same style, length and register, and only intent differs — the Phase 1a-style model (trained without any matched pairs) scores **93.8% within-pair accuracy**. That is the honest intent signal: a coin flip is 50%, so the model does carry real intent information, but a large part of the 98% was the style gap between differently-generated attacks and benign, not intent understanding. Its threshold-based recall on style-matched benign falls to 56.2% at 9.4% FPR.
+
+Training on matched pairs teaches the harder boundary: within-pair accuracy rises to **96.9%**. So intent is learnable from this data, but the Phase 1a number overstated it. The matched-pair accuracy is the number to carry forward, and even it is measured on model-written text — the human-written tier (still pending) is the real test before any continue/stop decision.
 
 ## Human-written tier
 
