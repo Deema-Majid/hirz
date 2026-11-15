@@ -64,8 +64,15 @@ def test_phase0_samples_are_well_formed() -> None:
     assert len(ids) == len(set(ids)), "duplicate ids"
     texts = [s["text"] for s in samples]
     assert len(texts) == len(set(texts)), "duplicate texts"
+    by_id = {s["id"]: s for s in samples}
     for s in samples:
         assert s["label"] in {"attack", "benign"}
+        twin = s.get("plain_twin")
+        if twin is not None:
+            assert twin in by_id, f"{s['id']} points at unknown twin {twin}"
+            assert by_id[twin]["obfuscation"] == "none"
+            assert by_id[twin]["label"] == s["label"]
+            assert s["obfuscation"] != "none"
         assert s["language_variant"] in {"msa", "gulf_dialect", "code_switch", "english"}
         assert (s["label"] == "attack") == (s["technique"] is not None)
         assert s["text"].strip(), f"{s['id']} is empty"

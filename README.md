@@ -2,8 +2,10 @@
 
 **Arabic-first defense layer against prompt injection for LLM agents, plus the first open Arabic prompt-injection benchmark.**
 
-> Status: **Phase 0 (hypothesis gate)**. Nothing here is a finished product yet.
-> See [docs/PHASE0_REPORT.md](docs/PHASE0_REPORT.md) for the first real measurement.
+> Status: **Phase 0/0b (hypothesis gate)**. Nothing here is a finished product yet.
+> See [docs/PHASE0_REPORT.md](docs/PHASE0_REPORT.md) for the measurement, including the
+> result that a one-hour Arabic regex port already catches most *plain* Arabic attacks and
+> that obfuscation (tashkeel, tatweel, zero-width, bidi) is where naive filters fail.
 
 ## الفكرة
 
@@ -21,8 +23,8 @@ python scripts/phase0_report.py
 ```
 
 This regenerates `docs/PHASE0_REPORT.md` from `data/phase0/samples.json` using the
-English-only baseline in `src/hirz/baseline.py`. Every number in the report comes from
-that run.
+English-only baseline (`src/hirz/baseline.py`) and the Arabic-ported baseline
+(`src/hirz/baseline_ar.py`). Every number in the report comes from that run.
 
 ## License
 
