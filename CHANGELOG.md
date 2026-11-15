@@ -15,5 +15,15 @@ All notable changes to Hirz are recorded here. The format follows
   benign texts), flip analysis, stratified naturalness sample, documentation check of
   four open-source classifiers, and a claim-by-claim conclusion.
 
+- Phase 0c blind-tier gate: `source`/`tier`/`contributor` schema fields; the
+  `phase0b-frozen` tag and a checksum test that freezes both detectors; a printable
+  Arabic collection kit (`docs/COLLECTION_KIT.md`); a CSV ingest validator
+  (`scripts/ingest_contributions.py`); a model-blind generator pipeline
+  (`scripts/build_model_blind.py`, 30 indirect attacks + 60 benign in
+  `data/phase0/blind_model.json`, generated in a fresh context with no detector code);
+  and blind evaluation with 95% bootstrap CIs plus a literal decision rule in the report.
+
 ### Changed
 - Sample A013 reworded for natural MSA (removed a calque of "in this role").
+- Report restructured: blind tier first (headline), author-written Phase 0/0b moved to an
+  appendix and labelled circular.
