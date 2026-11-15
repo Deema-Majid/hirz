@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hirz"
+version = "0.0.1"
+description = "Hirz (حِرز): Arabic-first prompt-injection defense layer for LLM agents, plus an open Arabic prompt-injection benchmark."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Deema" }]
+keywords = ["prompt-injection", "llm-security", "arabic", "agents", "benchmark"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Natural Language :: Arabic",
+  "Natural Language :: English",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+]
+# Phase 0 needs only the standard library. scikit-learn/numpy are added
+# when the ML layer (model.py) lands in the core-library phase.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  # <6.170: 6.170.x ships a compiled _native extension that Windows Application Control
+  # policies can block (observed 2026-11-15). Pure-Python releases work everywhere.
+  "hypothesis>=6,<6.170",
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "pre-commit>=3",
+]
+
+[project.scripts]
+hirz = "hirz.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "W", "RUF", "SIM", "PL"]
+ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module instead
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["hirz"]
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
