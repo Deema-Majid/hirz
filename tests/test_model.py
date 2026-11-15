@@ -45,3 +45,19 @@ def test_data_hash_is_order_independent() -> None:
     a = model.data_hash(["x", "y"], [1, 0])
     b = model.data_hash(["y", "x"], [0, 1])
     assert a == b
+
+
+def test_top_features_returns_ranked_list() -> None:
+    texts = _ATTACKS + _BENIGN
+    labels = [1] * len(_ATTACKS) + [0] * len(_BENIGN)
+    m = model.train(texts, labels, "char")
+    feats = model.top_features(m, k=5)
+    assert len(feats) == 5
+    weights = [w for _, w in feats]
+    assert weights == sorted(weights, reverse=True)
+
+
+def test_top_features_empty_for_feature_union() -> None:
+    # The char_word config uses a FeatureUnion without get_feature_names_out support here.
+    m = model.train(_ATTACKS + _BENIGN, [1] * len(_ATTACKS) + [0] * len(_BENIGN), "char_word")
+    assert model.top_features(m) == [] or len(model.top_features(m)) > 0

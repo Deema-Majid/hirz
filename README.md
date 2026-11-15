@@ -2,13 +2,16 @@
 
 **Arabic-first defense layer against prompt injection for LLM agents, plus the first open Arabic prompt-injection benchmark.**
 
-> Status: **Phase 0/0b/0c (hypothesis gate)**. Nothing here is a finished product yet.
+> Status: **Phase 1a (learned-detector feasibility gate)**. Nothing here is a finished product yet.
 > See [docs/PHASE0_REPORT.md](docs/PHASE0_REPORT.md) for the measurement, including the
 > result that a one-hour Arabic regex port already catches most *plain* Arabic attacks and
 > that obfuscation (tashkeel, tatweel, zero-width, bidi) is where naive filters fail.
 > The **blind tier** (Phase 0c) is the non-circular test: on indirect attacks the detector
 > never saw, written in a fresh model context with no access to the patterns, the Arabic
-> regex catches only 5/30 (16.7%).
+> regex catches only 5/30 (16.7%). A learned char/word TF-IDF + logistic-regression detector
+> over normalized text raises blind-indirect detection to ~98%, but holding false positives
+> at or below 5% across unseen styles is still unsolved. See
+> [docs/PHASE1A_REPORT.md](docs/PHASE1A_REPORT.md).
 
 ## الفكرة
 

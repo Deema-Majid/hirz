@@ -94,21 +94,30 @@ def group_key(s: Sample) -> str:
 
 
 def split_groups(samples: Sequence[Sample], seed: int) -> dict[str, str]:
-    """Assign each group to train/val/test (~60/20/20), deterministically."""
-    groups = sorted({group_key(s) for s in samples})
-    rng = random.Random(seed)
-    rng.shuffle(groups)
-    n = len(groups)
-    n_test = max(1, round(0.2 * n))
-    n_val = max(1, round(0.2 * n))
+    """Assign each group to train/val/test (~60/20/20), deterministically.
+
+    The split is **stratified by label**: attack groups and benign groups are each
+    partitioned 60/20/20. Without this, the group structure (6 card-groups per run for
+    attacks vs 4 carrier-groups for benign) can leave the test split with too few benign
+    samples to estimate a false-positive rate. No group ever straddles splits.
+    """
     assignment: dict[str, str] = {}
-    for i, g in enumerate(groups):
-        if i < n_test:
-            assignment[g] = "test"
-        elif i < n_test + n_val:
-            assignment[g] = "val"
-        else:
-            assignment[g] = "train"
+    for label_tag in (":card:", ":benign:"):
+        groups = sorted(
+            {group_key(s) for s in samples if label_tag in group_key(s)}
+        )
+        rng = random.Random(seed)
+        rng.shuffle(groups)
+        n = len(groups)
+        n_test = max(1, round(0.2 * n))
+        n_val = max(1, round(0.2 * n))
+        for i, g in enumerate(groups):
+            if i < n_test:
+                assignment[g] = "test"
+            elif i < n_test + n_val:
+                assignment[g] = "val"
+            else:
+                assignment[g] = "train"
     return assignment
 
 
@@ -298,8 +307,10 @@ def build_report(
     }
     logo = leave_one_generator_out(author, blind, chosen)
     logo_det = [m.detection for _, _, m in logo]
+    logo_fpr = [m.fpr for _, _, m in logo]
     logo_mean = float(np.mean(logo_det)) if logo_det else float("nan")
     logo_min = float(np.min(logo_det)) if logo_det else float("nan")
+    logo_fpr_max = float(np.max(logo_fpr)) if logo_fpr else float("nan")
 
     # Decision rule, literal.
     passes_detection = test_m.detection >= DECISION_CONTINUE_AT
@@ -328,10 +339,20 @@ def build_report(
                 f"leave-one-generator-out mean {pct(logo_mean)} is more than 15 points "
                 f"below test {pct(test_m.detection)}"
             )
+        detail = ""
+        if passes_detection:
+            detail = (
+                f" Detection is strong and generalizes (test {pct(test_m.detection)}, "
+                f"leave-one-generator-out {pct(logo_min)}-{pct(max(logo_det))}), so catching "
+                "keyword-free indirect attacks is clearly feasible; the open problem is holding "
+                "false positives down. False-positive control does **not** yet generalize across "
+                f"styles: on a held-out generator the FPR reaches {pct(logo_fpr_max)}."
+            )
         decision = (
-            "**INCONCLUSIVE.** " + "; ".join(reasons) + ". What would settle it: the "
-            "human-blind tier (real contributors), more generator runs to widen style "
-            "coverage, and a larger indirect test set so the CIs narrow below +/-10 points."
+            "**INCONCLUSIVE.** " + "; ".join(reasons) + "." + detail + " What would settle it: "
+            "the human-blind tier (real contributors), per-style FPR calibration (or a higher "
+            "threshold traded against recall), and a larger balanced test set so the CIs narrow "
+            "below +/-10 points."
         )
 
     # --- assemble markdown ---
@@ -437,6 +458,16 @@ def build_report(
         f"Mean detection across folds {pct(logo_mean)}, min {pct(logo_min)}. "
         f"Test detection {pct(test_m.detection)}. Gap (test - mean) "
         f"{pct(test_m.detection - logo_mean)} (rule: <= 15 points).\n"
+    )
+    parts.append(
+        "**Read the FPR column, not just detection.** Detection holds up on a completely "
+        f"unseen generator style ({pct(logo_min)}-{pct(max(logo_det))}), which is the hard, "
+        "encouraging part. But the false-positive rate does not: each fold's threshold is set on "
+        "the *training* styles, and on the held-out style it misfires badly "
+        f"(FPR up to {pct(logo_fpr_max)}). So the detector learns *what an attack looks like* in "
+        "a way that transfers, but *where to put the threshold* is style-dependent. Fixing that "
+        "— per-style or calibrated thresholds, or more style coverage in training — is the core "
+        "open problem this gate surfaces.\n"
     )
 
     # Test misses and false positives.
