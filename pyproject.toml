@@ -22,9 +22,12 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Topic :: Security",
 ]
-# Phase 0 needs only the standard library. scikit-learn/numpy are added
-# when the ML layer (model.py) lands in the core-library phase.
-dependencies = []
+# Phase 0 used only the standard library. The learned detector (Phase 1a, model.py)
+# adds numpy and scikit-learn; these are the only runtime dependencies of the core.
+dependencies = [
+  "numpy>=1.26",
+  "scikit-learn>=1.4",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -36,6 +39,7 @@ dev = [
   "ruff>=0.6",
   "mypy>=1.11",
   "pre-commit>=3",
+  "joblib>=1.3",
 ]
 
 [project.scripts]
@@ -56,12 +60,22 @@ ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module
 [tool.ruff.lint.per-file-ignores]
 # Regex alternations in Arabic are kept on one line each for readability.
 "src/hirz/baseline_ar.py" = ["E501"]
+# The normalizer and its tests must contain the exact confusable/invisible characters
+# they fold, so the ambiguous-character and control-character lints do not apply.
+"src/hirz/normalize.py" = ["RUF001", "RUF002", "RUF003", "PLE2502", "PLE2515", "PLR0911"]
+"tests/test_normalize.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502", "E501"]
+"tests/test_model.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502"]
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
 packages = ["hirz"]
 mypy_path = "src"
+
+# scikit-learn and joblib ship no type information; the core stays strict for its own code.
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
