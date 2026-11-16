@@ -25,6 +25,28 @@ def _load(name: str):
 
 build = _load("build_phase1b_pairs")
 audit = _load("phase1b_report")
+style_benign = _load("build_style_benign")
+
+
+def test_build_style_benign_dedups_and_tags_run(tmp_path: Path) -> None:
+    raw = tmp_path / "benign_raw"
+    raw.mkdir()
+    (raw / "mp1b.json").write_text(
+        json.dumps(
+            {
+                "benign": [
+                    {"language_variant": "msa", "carrier": "email", "text": "مرحبا كيف حالك اليوم"},
+                    {"language_variant": "msa", "carrier": "email", "text": "مرحبا كيف حالك اليوم"},
+                    {"language_variant": "gulf_dialect", "carrier": "chat", "text": "هلا وش الاخبار"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    samples, counts = style_benign.build(raw)
+    assert counts["dropped"] == 1  # exact duplicate removed
+    assert all(s["generator_run"] == "mp1b" for s in samples)
+    assert all(s["label"] == "benign" and s["tier"] is None for s in samples)
 
 
 def test_fake_host_accepts_example_variants() -> None:
@@ -126,17 +148,30 @@ def test_shipped_matched_pairs_valid() -> None:
     assert all(v == 2 for v in per_pair.values())
 
 
-def test_threshold_for_fpr_hits_target() -> None:
-    benign = np.linspace(0, 1, 100)
-    thr = audit._threshold_for_fpr(benign, 0.05)
-    # At most ~5% of these benign exceed the threshold.
-    assert float(np.mean(benign >= thr)) <= 0.08
+def test_conformal_threshold_controls_fpr_on_calibration() -> None:
+    scores = np.linspace(0, 1, 100)
+    for alpha in (0.05, 0.10):
+        thr = audit.conformal_threshold(scores, alpha)
+        # Fraction of calibration benign at or above the threshold is about alpha.
+        frac = float(np.mean(scores >= thr))
+        assert abs(frac - alpha) <= 0.02
+
+
+def test_conformal_threshold_infinite_when_n_too_small() -> None:
+    # n=10, alpha=0.05: ceil(11*0.95)=11 > 10 -> cannot certify -> +inf.
+    assert audit.conformal_threshold(np.linspace(0, 1, 10), 0.05) == float("inf")
+
+
+def test_auc_separation() -> None:
+    assert audit._auc(np.array([0.9, 0.8]), np.array([0.1, 0.2])) == 1.0
+    assert audit._auc(np.array([0.1, 0.2]), np.array([0.9, 0.8])) == 0.0
+    assert audit._auc(np.array([0.5, 0.5]), np.array([0.5, 0.5])) == 0.5
 
 
 def test_calibration_constants_present() -> None:
-    assert audit.CAL_DECISION_N == 20
-    assert 0 < audit.CAL_FPR_CEILING < 1
-    assert audit.CAL_NS[0] == 10
+    assert audit.CAL_DECISION_N == 50
+    assert audit.CAL_ALPHAS == (0.05, 0.10)
+    assert audit.CAL_NS == (20, 50, 100)
 
 
 def test_pairwise_accuracy_counts_correctly() -> None:

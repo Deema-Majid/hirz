@@ -23,6 +23,24 @@ All notable changes to Hirz are recorded here. The format follows
   `data/phase0/blind_model.json`, generated in a fresh context with no detector code);
   and blind evaluation with 95% bootstrap CIs plus a literal decision rule in the report.
 
+- Phase 1b part 2b (calibration redesign, split-conformal): replaces the part 2 design
+  below. Each generator style's benign pool is grown with a fresh blind run (concise,
+  formal, emotional, embedded) of ~150+ style- and length-matched benign texts,
+  `source=model_blind`, one `generator_run` per style, near-duplicates removed (char
+  4-gram Jaccard >= 0.8) — 741 benign across the four styles (`data/phase1b/style_benign.json`,
+  `scripts/build_style_benign.py`). For each held-out style the threshold is split-conformal
+  (the ceil((n+1)(1-alpha))-th smallest of n calibration benign scores), n=20/50/100, 50
+  draws, calibration and evaluation benign disjoint with >= 100 benign held out for
+  evaluation; measured at alpha = 5% and 10% against a fixed 95th-percentile baseline, with
+  rank AUC and within-pair accuracy reported. Decision rule fixed before results (at n=50,
+  every style mean FPR <= alpha+3pts and 90th-pct FPR <= 15% with mean recall >= 50%).
+  Result by that rule: does NOT work. Ranking is strong (AUC 0.93/1.00/0.98/0.84 for
+  concise/formal/emotional/embedded), and conformal thresholding does control the mean FPR
+  near alpha, but at alpha=5% thresholded recall falls below 50% in the concise (45.7%) and
+  embedded (38.7%) styles, and at alpha=10% the 90th-percentile FPR exceeds 15% in the
+  formal, emotional and embedded styles. The limit is score-distribution overlap in the
+  hard styles, not the thresholding method. Human tier still PENDING; no decision taken.
+
 - Phase 1b part 2 (per-deployment calibration): for each leave-one-generator-out fold,
   the threshold is set from n benign of the held-out style (n=10/20/50/100, 20 draws,
   target 5% FPR) and recall + actual FPR measured on the rest. A fixed threshold gives

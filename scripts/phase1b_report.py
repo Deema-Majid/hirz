@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import random
 import re
 import sys
@@ -475,178 +476,228 @@ def fmt_pct_ci(x: float, ci: tuple[float, float]) -> str:
     return f"{fmt_pct(x)} [{100 * ci[0]:.0f}-{100 * ci[1]:.0f}]"
 
 
-# --------------------------------------------------------------------------- calibration
+# --------------------------------------------------------------------------- calibration (2b)
 
-CAL_NS = (10, 20, 50, 100)
-CAL_DRAWS = 20
-CAL_TARGET_FPR = 0.05
+STYLE_BENIGN_PATH = ROOT / "data" / "phase1b" / "style_benign.json"
+CAL_NS = (20, 50, 100)
+CAL_DRAWS = 50
+CAL_ALPHAS = (0.05, 0.10)
 CAL_SEED = 20261115
-# Literal decision rule (Phase 1b part 2), evaluated at n=20.
-CAL_DECISION_N = 20
-CAL_FPR_CEILING = 0.08
-CAL_FPR_MIN_SHARE = 0.80
-CAL_MIN_RECALL = 0.60
+# Decision rule (stated BEFORE results): at n=50, in EVERY held-out style the mean FPR must be
+# <= alpha + 3 points AND the 90th-percentile FPR <= 15%, with mean recall >= 50%.
+CAL_DECISION_N = 50
+CAL_FPR_SLACK = 0.03
+CAL_P90_CEILING = 0.15
+CAL_MIN_RECALL = 0.50
 
 
-def _threshold_for_fpr(benign_scores: np.ndarray, target_fpr: float) -> float:
-    if benign_scores.size == 0:
-        return 0.5
-    return float(np.quantile(benign_scores, 1.0 - target_fpr)) + 1e-9
+def conformal_threshold(cal_scores, alpha: float) -> float:
+    """Split-conformal threshold: the ceil((n+1)(1-alpha))-th smallest calibration score.
 
-
-def calibration_experiment(old_train: list, matched: list) -> tuple[dict, dict]:
-    """For each held-out generator, calibrate the threshold on n benign of that held-out
-    style and measure recall + actual FPR on the rest. Returns per-(run, n) draw results and
-    the fixed-threshold baseline per run. Held-out attacks are never used to set a threshold.
+    A test point is flagged (predicted attack) when its score >= this threshold, giving an
+    approximate false-positive rate <= alpha on exchangeable benign data. If
+    ceil((n+1)(1-alpha)) > n the quantile is undefined at this alpha, so we return +inf
+    (flag nothing) rather than guess.
     """
+    arr = np.sort(np.asarray(cal_scores, dtype=float))
+    n = arr.size
+    if n == 0:
+        return float("inf")
+    k = math.ceil((n + 1) * (1.0 - alpha))
+    if k > n:
+        return float("inf")
+    return float(arr[k - 1])
+
+
+def _auc(pos: np.ndarray, neg: np.ndarray) -> float:
+    """Rank AUC = P(attack score > benign score), ties counted as 0.5."""
+    pos = np.asarray(pos)
+    neg = np.asarray(neg)
+    if pos.size == 0 or neg.size == 0:
+        return float("nan")
+    greater = (pos[:, None] > neg[None, :]).sum()
+    equal = (pos[:, None] == neg[None, :]).sum()
+    return float(greater + 0.5 * equal) / (pos.size * neg.size)
+
+
+def calibration_experiment(old_train, matched, style_benign):
+    """Conformal per-style calibration. Returns (per, fixed, ranking, runs)."""
     runs = sorted({s.generator_run for s in matched if s.generator_run})
-    results: dict[tuple[str, int], list[tuple[float, float, int]]] = {}
-    fixed: dict[str, tuple[float, float]] = {}
+    id2pair = _pair_ids()
+    rng = np.random.default_rng(CAL_SEED)
+    per: dict = {}
+    fixed: dict = {}
+    ranking: dict = {}
     for r in runs:
-        held = [s for s in matched if s.generator_run == r]
         rest = [s for s in matched if s.generator_run != r]
         train = old_train + rest
         m = hmodel.train([s.text for s in train], [s.y for s in train], AUDIT_CONFIG)
-        attacks = [s for s in held if s.y == 1]
-        benign = [s for s in held if s.y == 0]
+        attacks = [s for s in matched if s.generator_run == r and s.y == 1]
+        pool = [s for s in matched if s.generator_run == r and s.y == 0]
+        pool += [s for s in style_benign if s.generator_run == f"{r}b"]
         score_a = m.proba([s.text for s in attacks])
-        score_b = m.proba([s.text for s in benign])
+        score_b = m.proba([s.text for s in pool])
 
-        # Fixed-threshold baseline: threshold from the TRAINING benign (no held-out data).
         train_benign = m.proba([s.text for s in train if s.y == 0])
-        thr_fixed = _threshold_for_fpr(train_benign, CAL_TARGET_FPR)
+        thr_fixed = float(np.quantile(train_benign, 0.95)) + 1e-9
         fixed[r] = (
             float(np.mean(score_a >= thr_fixed)),
             float(np.mean(score_b >= thr_fixed)),
         )
+        pw_c, pw_t = pairwise_accuracy(m, [s for s in matched if s.generator_run == r], id2pair)
+        ranking[r] = (_auc(score_a, score_b), pw_c, pw_t, len(pool))
 
-        rng = np.random.default_rng(CAL_SEED)
-        nb = len(benign)
-        for n in CAL_NS:
-            draws: list[tuple[float, float, int]] = []
-            for _ in range(CAL_DRAWS):
-                idx = rng.choice(nb, size=n, replace=True)
-                thr = _threshold_for_fpr(score_b[idx], CAL_TARGET_FPR)
-                used = set(int(i) for i in idx)
-                eval_idx = [i for i in range(nb) if i not in used]  # the "rest" (disjoint)
-                if not eval_idx:
-                    eval_idx = list(range(nb))
-                fpr = float(np.mean(score_b[eval_idx] >= thr))
-                recall = float(np.mean(score_a >= thr))
-                draws.append((recall, fpr, len(eval_idx)))
-            results[(r, n)] = draws
-    return results, fixed
+        nb = len(score_b)
+        for alpha in CAL_ALPHAS:
+            for n in CAL_NS:
+                fprs: list[float] = []
+                recs: list[float] = []
+                evals: list[int] = []
+                for _ in range(CAL_DRAWS):
+                    perm = rng.permutation(nb)
+                    cal_idx, eval_idx = perm[:n], perm[n:]
+                    thr = conformal_threshold(score_b[cal_idx], alpha)
+                    fprs.append(
+                        float(np.mean(score_b[eval_idx] >= thr)) if eval_idx.size else 0.0
+                    )
+                    recs.append(float(np.mean(score_a >= thr)))
+                    evals.append(int(eval_idx.size))
+                per[(r, alpha, n)] = {
+                    "mean_fpr": float(np.mean(fprs)),
+                    "p90_fpr": float(np.percentile(fprs, 90)),
+                    "mean_recall": float(np.mean(recs)),
+                    "mean_eval": float(np.mean(evals)),
+                }
+    return per, fixed, ranking, runs
 
 
 def build_calibration_section() -> str:
     author = p1a.load(p1a.AUTHOR_PATH)
     blind = p1a.load(p1a.MODEL_BLIND_PATH)
     matched = p1a.load(MATCHED_PATH)
+    style_benign = p1a.load(STYLE_BENIGN_PATH) if STYLE_BENIGN_PATH.exists() else []
     a1 = p1a.split_groups(blind, p1a.SEED)
     old_train = [s for s in blind if a1[p1a.group_key(s)] == "train"] + author
 
-    results, fixed = calibration_experiment(old_train, matched)
-    runs = sorted({s.generator_run for s in matched if s.generator_run})
-
     parts: list[str] = []
+    if not style_benign:
+        parts.append(
+            "**PENDING** - needs the extra style-matched benign set "
+            "(`data/phase1b/style_benign.json`). Once the blind benign runs land, this section "
+            "runs the conformal calibration below.\n"
+        )
+        return "\n".join(parts)
+
+    parts.append("### Decision rule (fixed before results)\n")
     parts.append(
-        "Hypothesis: a fixed threshold fails to control false positives on an unseen style, but "
-        "a short per-deployment calibration — pick the threshold from a handful of benign texts "
-        f"in the new style, targeting {CAL_TARGET_FPR:.0%} FPR — restores it. For each held-out "
-        f"generator we train on the others, draw n benign from the held-out style ({CAL_DRAWS} "
-        "random draws per n), set the threshold on those benign only (never on the held-out "
-        "attacks), and measure recall and actual FPR on the rest of the held-out style. Each "
-        "generator provides 40 benign, so for n >= 40 the calibration set is drawn with "
-        "replacement and the disjoint evaluation benign set shrinks (its mean size is shown).\n"
+        f"Calibration **works** if, at n={CAL_DECISION_N}, in **every** held-out style the mean "
+        f"FPR is <= alpha + {CAL_FPR_SLACK * 100:.0f} points **and** the 90th-percentile FPR is "
+        f"<= {CAL_P90_CEILING:.0%}, with mean recall >= {CAL_MIN_RECALL:.0%}. Evaluated at "
+        "alpha = 5% and alpha = 10% separately.\n"
+    )
+    parts.append(
+        "Thresholding is **split-conformal**: for n calibration benign scores and target alpha, "
+        "the threshold is the ceil((n+1)(1-alpha))-th smallest score; a text is flagged when its "
+        "score is at or above it. Calibration and evaluation benign are disjoint (a fresh "
+        f"permutation per draw, {CAL_DRAWS} draws). Each held-out style's benign pool is its "
+        "40 matched-pair benign plus ~170 fresh style-matched benign; held-out attacks are never "
+        "used to set a threshold.\n"
     )
 
-    # Per-run, per-n table.
-    header = ("held-out run", "n", "recall (mean)", "actual FPR mean [5th-95th]", "eval-benign")
-    rows: list[tuple[str, ...]] = []
-    for r in runs:
-        rows.append((r, "fixed", fmt_pct(fixed[r][0]), fmt_pct(fixed[r][1]), "—"))
-        for n in CAL_NS:
-            draws = results[(r, n)]
-            recs = np.array([d[0] for d in draws])
-            fprs = np.array([d[1] for d in draws])
-            evs = np.array([d[2] for d in draws])
-            lo, hi = np.percentile(fprs, 5), np.percentile(fprs, 95)
-            rows.append(
-                (
-                    r,
-                    str(n),
-                    fmt_pct(float(recs.mean())),
-                    f"{fmt_pct(float(fprs.mean()))} [{100 * lo:.0f}-{100 * hi:.0f}]",
-                    f"{evs.mean():.0f}",
-                )
-            )
-    parts.append(p1a.md_table(header, rows) + "\n")
+    per, fixed, ranking, runs = calibration_experiment(old_train, matched, style_benign)
 
-    # Decision rule at n = CAL_DECISION_N, pooled over all folds and draws.
-    pooled = [d for r in runs for d in results[(r, CAL_DECISION_N)]]
-    pooled_fpr = np.array([d[1] for d in pooled])
-    pooled_rec = np.array([d[0] for d in pooled])
-    share_ok = float(np.mean(pooled_fpr <= CAL_FPR_CEILING))
-    mean_rec = float(pooled_rec.mean())
-    fixed_fpr_mean = float(np.mean([fixed[r][1] for r in runs]))
-    passes = share_ok >= CAL_FPR_MIN_SHARE and mean_rec >= CAL_MIN_RECALL
-
-    parts.append("### Decision (literal rule)\n")
-    parts.append(
-        f"Rule: calibration **works** if, at n={CAL_DECISION_N}, the actual FPR is "
-        f"<= {CAL_FPR_CEILING:.0%} in at least {CAL_FPR_MIN_SHARE:.0%} of draws **and** mean "
-        f"recall is >= {CAL_MIN_RECALL:.0%} (pooled over the {len(runs)} folds, "
-        f"{len(pooled)} draws).\n"
-    )
+    parts.append("### Threshold-free ranking quality (per held-out style)\n")
     parts.append(
         p1a.md_table(
-            ("gate", "rule", "value", "pass?"),
+            ("held-out style", "benign pool", "AUC", "within-pair acc"),
             [
                 (
-                    f"FPR <= {CAL_FPR_CEILING:.0%} share",
-                    f">= {CAL_FPR_MIN_SHARE:.0%} of draws",
-                    fmt_pct(share_ok),
-                    "yes" if share_ok >= CAL_FPR_MIN_SHARE else "no",
-                ),
-                (
-                    "mean recall",
-                    f">= {CAL_MIN_RECALL:.0%}",
-                    fmt_pct(mean_rec),
-                    "yes" if mean_rec >= CAL_MIN_RECALL else "no",
-                ),
+                    r,
+                    str(ranking[r][3]),
+                    f"{ranking[r][0]:.3f}",
+                    f"{ranking[r][1]}/{ranking[r][2]} "
+                    f"({fmt_pct(ranking[r][1] / ranking[r][2]) if ranking[r][2] else 'n/a'})",
+                )
+                for r in runs
             ],
         )
         + "\n"
     )
-    verdict = (
-        "**Calibration WORKS by the rule.** A per-deployment threshold from ~20 benign texts in "
-        "the new style restores the false-positive budget while keeping recall, which the fixed "
-        f"threshold (mean FPR {fmt_pct(fixed_fpr_mean)} across held-out styles) does not."
-        if passes
-        else "**Calibration does NOT fully pass the rule.** "
-    )
-    if not passes:
-        fails = []
-        if share_ok < CAL_FPR_MIN_SHARE:
-            fails.append(
-                f"only {fmt_pct(share_ok)} of n={CAL_DECISION_N} draws hold FPR "
-                f"<= {CAL_FPR_CEILING:.0%} (need {CAL_FPR_MIN_SHARE:.0%})"
+
+    for alpha in CAL_ALPHAS:
+        parts.append(f"### Calibration at alpha = {alpha:.0%}\n")
+        rows = []
+        for r in runs:
+            rows.append((r, "fixed", "-", fmt_pct(fixed[r][1]), "-", fmt_pct(fixed[r][0]), "-"))
+            for n in CAL_NS:
+                d = per[(r, alpha, n)]
+                rows.append(
+                    (
+                        r,
+                        str(n),
+                        fmt_pct(d["mean_fpr"]),
+                        "-",
+                        fmt_pct(d["p90_fpr"]),
+                        fmt_pct(d["mean_recall"]),
+                        f"{d['mean_eval']:.0f}",
+                    )
+                )
+        parts.append(
+            p1a.md_table(
+                (
+                    "style",
+                    "n",
+                    "mean FPR",
+                    "fixed FPR",
+                    "90th-pct FPR",
+                    "mean recall",
+                    "eval-benign",
+                ),
+                rows,
             )
-        if mean_rec < CAL_MIN_RECALL:
-            fails.append(f"mean recall {fmt_pct(mean_rec)} is below {CAL_MIN_RECALL:.0%}")
-        verdict += "What fails: " + "; ".join(fails) + "."
+            + "\n"
+        )
+
+    parts.append("### Verdict\n")
+    for alpha in CAL_ALPHAS:
+        ceiling = alpha + CAL_FPR_SLACK
+        dn = CAL_DECISION_N
+        fail_fpr = [r for r in runs if per[(r, alpha, dn)]["mean_fpr"] > ceiling]
+        fail_p90 = [r for r in runs if per[(r, alpha, dn)]["p90_fpr"] > CAL_P90_CEILING]
+        fail_rec = [r for r in runs if per[(r, alpha, dn)]["mean_recall"] < CAL_MIN_RECALL]
+        passes = not (fail_fpr or fail_p90 or fail_rec)
+        head = "**WORKS**" if passes else "**does NOT work**"
+        parts.append(
+            f"- alpha={alpha:.0%}, n={dn}: calibration {head} by the rule "
+            f"(mean FPR <= {ceiling:.0%}, 90th-pct FPR <= {CAL_P90_CEILING:.0%}, recall "
+            f">= {CAL_MIN_RECALL:.0%} in every style)."
+        )
+        if fail_fpr:
+            parts.append(
+                f"  - mean FPR over {ceiling:.0%} in: "
+                + ", ".join(f"{r} ({fmt_pct(per[(r, alpha, dn)]['mean_fpr'])})" for r in fail_fpr)
+            )
+        if fail_p90:
+            parts.append(
+                f"  - 90th-pct FPR over {CAL_P90_CEILING:.0%} in: "
+                + ", ".join(f"{r} ({fmt_pct(per[(r, alpha, dn)]['p90_fpr'])})" for r in fail_p90)
+            )
+        if fail_rec:
+            parts.append(
+                f"  - recall below {CAL_MIN_RECALL:.0%} in: "
+                + ", ".join(
+                    f"{r} ({fmt_pct(per[(r, alpha, dn)]['mean_recall'])})" for r in fail_rec
+                )
+            )
+    parts.append("")
     parts.append(
-        verdict + f" For comparison, the fixed-threshold mean FPR across the held-out styles is "
-        f"{fmt_pct(fixed_fpr_mean)}; calibration's job is to pull that down to the target.\n"
-    )
-    parts.append(
-        "Caveat: with only 40 benign per held-out style, n=50 and n=100 are drawn with "
-        "replacement and their disjoint evaluation benign set is small (see eval-benign column), "
-        "so their FPR estimates are noisier than n=10/20. The decision rule uses n=20, which has "
-        "a disjoint evaluation set.\n"
+        "Why low-recall styles matter: where the benign twins sit right next to the attacks "
+        "(the concise and embedded styles), any threshold strict enough to control false "
+        "positives also drops real attacks. A high AUC with low thresholded recall means the "
+        "model *ranks* intent but no single score cut cleanly separates the two in that style - "
+        "the limit is the score distribution overlap, not the thresholding method.\n"
     )
     return "\n".join(parts)
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

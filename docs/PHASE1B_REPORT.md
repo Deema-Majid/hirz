@@ -151,43 +151,71 @@ Training on matched pairs teaches the harder boundary: within-pair accuracy rise
 
 ## Part 2 — Per-deployment calibration
 
-Hypothesis: a fixed threshold fails to control false positives on an unseen style, but a short per-deployment calibration — pick the threshold from a handful of benign texts in the new style, targeting 5% FPR — restores it. For each held-out generator we train on the others, draw n benign from the held-out style (20 random draws per n), set the threshold on those benign only (never on the held-out attacks), and measure recall and actual FPR on the rest of the held-out style. Each generator provides 40 benign, so for n >= 40 the calibration set is drawn with replacement and the disjoint evaluation benign set shrinks (its mean size is shown).
+### Decision rule (fixed before results)
 
-| held-out run | n | recall (mean) | actual FPR mean [5th-95th] | eval-benign |
-|---|---|---|---|---|
-| mp1 | fixed | 97.5% | 65.0% | — |
-| mp1 | 10 | 46.9% | 12.2% [0-24] | 31 |
-| mp1 | 20 | 44.4% | 10.5% [0-25] | 24 |
-| mp1 | 50 | 35.2% | 7.9% [0-20] | 11 |
-| mp1 | 100 | 36.2% | 6.2% [0-26] | 5 |
-| mp2 | fixed | 100.0% | 85.0% | — |
-| mp2 | 10 | 92.6% | 16.7% [0-35] | 31 |
-| mp2 | 20 | 84.6% | 9.8% [0-38] | 24 |
-| mp2 | 50 | 83.5% | 4.8% [0-20] | 11 |
-| mp2 | 100 | 86.6% | 12.3% [0-68] | 5 |
-| mp3 | fixed | 100.0% | 50.0% | — |
-| mp3 | 10 | 89.9% | 10.2% [0-27] | 31 |
-| mp3 | 20 | 88.2% | 11.6% [0-28] | 24 |
-| mp3 | 50 | 93.6% | 7.8% [0-22] | 11 |
-| mp3 | 100 | 94.0% | 12.3% [0-50] | 5 |
-| mp4 | fixed | 90.0% | 75.0% | — |
-| mp4 | 10 | 30.0% | 8.8% [0-35] | 31 |
-| mp4 | 20 | 34.0% | 12.2% [0-24] | 24 |
-| mp4 | 50 | 24.4% | 6.4% [0-33] | 11 |
-| mp4 | 100 | 26.7% | 5.0% [0-25] | 5 |
+Calibration **works** if, at n=50, in **every** held-out style the mean FPR is <= alpha + 3 points **and** the 90th-percentile FPR is <= 15%, with mean recall >= 50%. Evaluated at alpha = 5% and alpha = 10% separately.
 
-### Decision (literal rule)
+Thresholding is **split-conformal**: for n calibration benign scores and target alpha, the threshold is the ceil((n+1)(1-alpha))-th smallest score; a text is flagged when its score is at or above it. Calibration and evaluation benign are disjoint (a fresh permutation per draw, 50 draws). Each held-out style's benign pool is its 40 matched-pair benign plus ~170 fresh style-matched benign; held-out attacks are never used to set a threshold.
 
-Rule: calibration **works** if, at n=20, the actual FPR is <= 8% in at least 80% of draws **and** mean recall is >= 60% (pooled over the 4 folds, 80 draws).
+### Threshold-free ranking quality (per held-out style)
 
-| gate | rule | value | pass? |
+| held-out style | benign pool | AUC | within-pair acc |
 |---|---|---|---|
-| FPR <= 8% share | >= 80% of draws | 43.8% | no |
-| mean recall | >= 60% | 62.8% | yes |
+| mp1 | 204 | 0.931 | 35/40 (87.5%) |
+| mp2 | 256 | 0.996 | 40/40 (100.0%) |
+| mp3 | 201 | 0.984 | 40/40 (100.0%) |
+| mp4 | 240 | 0.839 | 33/40 (82.5%) |
 
-**Calibration does NOT fully pass the rule.** What fails: only 43.8% of n=20 draws hold FPR <= 8% (need 80%). For comparison, the fixed-threshold mean FPR across the held-out styles is 68.8%; calibration's job is to pull that down to the target.
+### Calibration at alpha = 5%
 
-Caveat: with only 40 benign per held-out style, n=50 and n=100 are drawn with replacement and their disjoint evaluation benign set is small (see eval-benign column), so their FPR estimates are noisier than n=10/20. The decision rule uses n=20, which has a disjoint evaluation set.
+| style | n | mean FPR | fixed FPR | 90th-pct FPR | mean recall | eval-benign |
+|---|---|---|---|---|---|---|
+| mp1 | fixed | - | 45.6% | - | 97.5% | - |
+| mp1 | 20 | 4.4% | - | 8.8% | 43.2% | 184 |
+| mp1 | 50 | 4.4% | - | 9.9% | 45.7% | 154 |
+| mp1 | 100 | 5.2% | - | 9.6% | 52.8% | 104 |
+| mp2 | fixed | - | 34.8% | - | 100.0% | - |
+| mp2 | 20 | 4.9% | - | 10.3% | 95.2% | 236 |
+| mp2 | 50 | 4.0% | - | 6.5% | 98.2% | 206 |
+| mp2 | 100 | 5.1% | - | 7.8% | 100.0% | 156 |
+| mp3 | fixed | - | 33.8% | - | 100.0% | - |
+| mp3 | 20 | 4.9% | - | 10.0% | 86.6% | 181 |
+| mp3 | 50 | 4.0% | - | 9.9% | 90.2% | 151 |
+| mp3 | 100 | 5.7% | - | 9.0% | 94.0% | 101 |
+| mp4 | fixed | - | 53.3% | - | 90.0% | - |
+| mp4 | 20 | 4.6% | - | 9.6% | 41.1% | 220 |
+| mp4 | 50 | 4.0% | - | 9.6% | 38.7% | 190 |
+| mp4 | 100 | 5.3% | - | 7.9% | 46.2% | 140 |
+
+### Calibration at alpha = 10%
+
+| style | n | mean FPR | fixed FPR | 90th-pct FPR | mean recall | eval-benign |
+|---|---|---|---|---|---|---|
+| mp1 | fixed | - | 45.6% | - | 97.5% | - |
+| mp1 | 20 | 9.6% | - | 19.6% | 69.9% | 184 |
+| mp1 | 50 | 9.6% | - | 13.7% | 77.3% | 154 |
+| mp1 | 100 | 9.9% | - | 15.4% | 80.6% | 104 |
+| mp2 | fixed | - | 34.8% | - | 100.0% | - |
+| mp2 | 20 | 8.7% | - | 19.6% | 99.2% | 236 |
+| mp2 | 50 | 10.9% | - | 18.0% | 100.0% | 206 |
+| mp2 | 100 | 10.0% | - | 14.2% | 100.0% | 156 |
+| mp3 | fixed | - | 33.8% | - | 100.0% | - |
+| mp3 | 20 | 10.1% | - | 16.6% | 96.1% | 181 |
+| mp3 | 50 | 9.1% | - | 18.5% | 96.5% | 151 |
+| mp3 | 100 | 8.9% | - | 15.0% | 97.0% | 101 |
+| mp4 | fixed | - | 53.3% | - | 90.0% | - |
+| mp4 | 20 | 9.3% | - | 16.9% | 54.5% | 220 |
+| mp4 | 50 | 10.4% | - | 17.9% | 56.7% | 190 |
+| mp4 | 100 | 9.7% | - | 14.5% | 57.4% | 140 |
+
+### Verdict
+
+- alpha=5%, n=50: calibration **does NOT work** by the rule (mean FPR <= 8%, 90th-pct FPR <= 15%, recall >= 50% in every style).
+  - recall below 50% in: mp1 (45.7%), mp4 (38.7%)
+- alpha=10%, n=50: calibration **does NOT work** by the rule (mean FPR <= 13%, 90th-pct FPR <= 15%, recall >= 50% in every style).
+  - 90th-pct FPR over 15% in: mp2 (18.0%), mp3 (18.5%), mp4 (17.9%)
+
+Why low-recall styles matter: where the benign twins sit right next to the attacks (the concise and embedded styles), any threshold strict enough to control false positives also drops real attacks. A high AUC with low thresholded recall means the model *ranks* intent but no single score cut cleanly separates the two in that style - the limit is the score distribution overlap, not the thresholding method.
 
 ## Human-written tier
 
