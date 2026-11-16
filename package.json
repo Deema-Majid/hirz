@@ -1,0 +1,10 @@
+{
+  "name": "hirz-web",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Offline JavaScript runtime and JS<->Python parity tests for the Hirz detector.",
+  "type": "module",
+  "scripts": {
+    "parity": "node web/tests/parity.mjs"
+  }
+}
