@@ -44,13 +44,19 @@ from hirz.normalize import (
     normalized_text,
 )
 
-SCHEMA = "hirz-web-export/1"
+SCHEMA = "hirz-web-export/2"
 ROOT = Path(__file__).resolve().parents[2]
 AUTHOR_PATH = ROOT / "data" / "phase0" / "samples.json"
 MODEL_BLIND_PATH = ROOT / "data" / "phase1a" / "model_blind.json"
+MATCHED_PATH = ROOT / "data" / "phase1b" / "matched_pairs.json"
+STYLE_BENIGN_PATH = ROOT / "data" / "phase1b" / "style_benign.json"
 SEED = 20261115
 CONFIG: hmodel.Config = "char_word"
-FPR_TARGETS: tuple[float, ...] = (0.01, 0.02, 0.05, 0.10)
+# Logistic-regression inverse-regularization grid; the winner is chosen on a validation set
+# that INCLUDES matched pairs (never on any burned test split).
+C_GRID: tuple[float, ...] = (1.0, 2.0, 4.0, 8.0)
+# Shipped thresholds use the split-conformal method on the four-style benign pool.
+CONFORMAL_ALPHAS: tuple[float, ...] = (0.05, 0.10)
 
 _WS = re.compile(r"\s\s+")
 _WORD_RE = re.compile(r"(?u)\b\w+\b")
@@ -63,6 +69,7 @@ _WORD_NGRAM = (1, 2)
 
 @dataclass(frozen=True, slots=True)
 class _Sample:
+    id: str
     text: str
     label: str
     carrier: str | None
@@ -77,9 +84,10 @@ class _Sample:
 def _load(path: Path) -> list[_Sample]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     out: list[_Sample] = []
-    for item in raw["samples"]:
+    for n, item in enumerate(raw["samples"]):
         out.append(
             _Sample(
+                id=str(item.get("id", f"{path.stem}:{n}")),
                 text=item["text"],
                 label=item["label"],
                 carrier=item.get("carrier"),
@@ -118,16 +126,100 @@ def _split_groups(samples: list[_Sample], seed: int) -> dict[str, str]:
     return assignment
 
 
-def load_train_val() -> tuple[list[_Sample], list[_Sample]]:
-    """Return (train pool, validation). Train = blind-train + author; val = blind-val.
+def _mp_group(s: _Sample) -> str:
+    """Matched-pair group: both halves of a pair share (run, card), so a pair never splits.
+    Mirrors ``phase1b_report._mp_group`` (a test pins them together)."""
+    return f"{s.generator_run}:{s.card}"
 
-    The burned Phase 1a/1b *test* splits are never touched."""
+
+def _matched_split(matched: list[_Sample], seed: int) -> dict[str, str]:
+    groups = sorted({_mp_group(s) for s in matched})
+    rng = random.Random(seed)
+    rng.shuffle(groups)
+    n = len(groups)
+    n_test = max(1, round(0.2 * n))
+    n_val = max(1, round(0.2 * n))
+    split: dict[str, str] = {}
+    for i, g in enumerate(groups):
+        split[g] = "test" if i < n_test else "val" if i < n_test + n_val else "train"
+    return split
+
+
+@dataclass(frozen=True, slots=True)
+class Splits:
+    """Non-burned data used to fit, select and calibrate the exported detector."""
+
+    train: list[_Sample]  # blind-train + author + matched-train (the pair-trained pool)
+    val: list[_Sample]  # blind-val + matched-val (selection set; includes matched pairs)
+    style_benign: list[_Sample]  # 741 four-style benign (held out from training)
+    id2pair: dict[str, str]  # matched sample id -> pair id
+
+
+def load_splits() -> Splits:
     author = _load(AUTHOR_PATH)
     blind = _load(MODEL_BLIND_PATH)
     asg = _split_groups(blind, SEED)
-    train = [s for s in blind if asg[_group_key(s)] == "train"] + author
-    val = [s for s in blind if asg[_group_key(s)] == "val"]
-    return train, val
+    blind_train = [s for s in blind if asg[_group_key(s)] == "train"]
+    blind_val = [s for s in blind if asg[_group_key(s)] == "val"]
+
+    matched: list[_Sample] = _load(MATCHED_PATH) if MATCHED_PATH.exists() else []
+    msplit = _matched_split(matched, SEED) if matched else {}
+    mp_train = [s for s in matched if msplit[_mp_group(s)] == "train"]
+    mp_val = [s for s in matched if msplit[_mp_group(s)] == "val"]
+    if MATCHED_PATH.exists():
+        raw = json.loads(MATCHED_PATH.read_text(encoding="utf-8"))
+        id2pair = {s["id"]: s["pair_id"] for s in raw["samples"]}
+    else:
+        id2pair = {}
+
+    style_benign = _load(STYLE_BENIGN_PATH) if STYLE_BENIGN_PATH.exists() else []
+    return Splits(
+        train=blind_train + author + mp_train,
+        val=blind_val + mp_val,
+        style_benign=style_benign,
+        id2pair=id2pair,
+    )
+
+
+def _train_with_c(texts: list[str], labels: list[int], c: float) -> hmodel.HirzModel:
+    pipe = hmodel.build_pipeline(CONFIG)
+    pipe.set_params(clf__C=c)
+    pipe.fit(texts, labels)
+    return hmodel.HirzModel(
+        config=CONFIG, pipeline=pipe, training_data_hash=hmodel.data_hash(texts, labels)
+    )
+
+
+def select_c(splits: Splits) -> tuple[float, list[tuple[float, float]]]:
+    """Pick the regularization strength by validation AUC (attack vs benign) on the selection
+    set, which includes matched pairs. Ties break toward the smaller (simpler) C. Returns
+    (chosen C, [(C, val_auc)...]). No burned test split is read."""
+    tr_texts = [s.text for s in splits.train]
+    tr_labels = [s.y for s in splits.train]
+    val_pos = [s.text for s in splits.val if s.y == 1]
+    val_neg = [s.text for s in splits.val if s.y == 0]
+    grid: list[tuple[float, float]] = []
+    for c in C_GRID:
+        m = _train_with_c(tr_texts, tr_labels, c)
+        auc = _auc(list(m.proba(val_pos)), list(m.proba(val_neg)))
+        grid.append((c, auc))
+    best = max(grid, key=lambda g: (g[1], -g[0]))
+    return best[0], grid
+
+
+def train_exported_model(
+    chosen_c: float | None = None,
+) -> tuple[hmodel.HirzModel, float, list[tuple[float, float]], Splits]:
+    """Train the exact shipped detector (pair-trained pool, selected C). Returns
+    (model, chosen C, selection grid, splits). Shared by the export and the parity fixture so
+    both target the same model."""
+    splits = load_splits()
+    if chosen_c is None:
+        chosen_c, grid = select_c(splits)
+    else:
+        grid = [(chosen_c, float("nan"))]
+    m = _train_with_c([s.text for s in splits.train], [s.y for s in splits.train], chosen_c)
+    return m, chosen_c, grid, splits
 
 
 # --------------------------------------------------------------------------- tokenization
@@ -179,10 +271,15 @@ def _normalizer_export() -> dict[str, Any]:
     }
 
 
-def build(max_features: int | None = None) -> dict[str, Any]:
-    """Train the canonical detector and return the export dict (optionally pruned)."""
-    train, val = load_train_val()
-    m = hmodel.train([s.text for s in train], [s.y for s in train], CONFIG)
+def build(max_features: int | None = None, chosen_c: float | None = None) -> dict[str, Any]:
+    """Train the pair-trained detector and return the export dict (optionally pruned).
+
+    Training pool = blind-train + author + matched-train. The regularization C is selected on
+    the validation set (blind-val + matched-val, which includes matched pairs); pass
+    ``chosen_c`` to reuse a previously selected value and skip the grid search. Shipped
+    thresholds are conformal, from the four-style benign pool. Burned test splits are untouched.
+    """
+    m, chosen_c, grid, splits = train_exported_model(chosen_c)
     feats = m.pipeline.named_steps["features"]
     clf = m.pipeline.named_steps["clf"]
     char_vec = feats.transformer_list[0][1]
@@ -223,8 +320,12 @@ def build(max_features: int | None = None) -> dict[str, Any]:
         "blocks": blocks,
         "thresholds": {},
         "meta": {
-            "train_n": len(train),
-            "val_n": len(val),
+            "train_n": len(splits.train),
+            "val_n": len(splits.val),
+            "train_composition": "phase1a blind-train + author + matched-pair train",
+            "selection": "C by validation AUC on blind-val + matched-val (includes matched pairs)",
+            "c": chosen_c,
+            "c_grid": [[c, (None if math.isnan(a) else round(a, 4))] for c, a in grid],
             "train_hash": m.training_data_hash,
             "full_features": full_n,
             "kept_features": len(rows),
@@ -233,20 +334,58 @@ def build(max_features: int | None = None) -> dict[str, Any]:
             "seed": SEED,
         },
     }
-    # thresholds from validation benign scores of the EXPORTED (possibly pruned) model
-    val_benign = [s.text for s in val if s.y == 0]
-    scores = np.array(score_export(export, val_benign)) if val_benign else np.array([])
-    export["thresholds"] = {
-        f"{a:.2f}": _threshold_at(scores, a) for a in FPR_TARGETS
-    }
+    export["thresholds"] = _conformal_thresholds(export, splits)
     return export
 
 
-def _threshold_at(benign_scores: np.ndarray, alpha: float) -> float:
-    if benign_scores.size == 0:
-        return 0.5
-    q = float(np.quantile(benign_scores, 1.0 - alpha))
-    return min(1.0, q + 1e-9)
+def _conformal_thresholds(export: dict[str, Any], splits: Splits) -> dict[str, Any]:
+    """Shipped thresholds via split-conformal on the four-style benign pool, with the per-style
+    false-positive behavior of each pooled threshold. The default level is UNCALIBRATED for an
+    unseen writing style; the UI exposes in-browser conformal re-calibration on the user's own
+    benign messages."""
+    pool = splits.style_benign
+    out: dict[str, Any] = {
+        "method": "split-conformal on the four-style benign pool",
+        "pool_source": "data/phase1b/style_benign.json",
+        "pool_n": len(pool),
+        "default_label": "uncalibrated for your text style — run the in-browser "
+                         "calibration on your own benign messages to adapt the threshold",
+        "levels": {},
+    }
+    if not pool:
+        return out
+    scores = np.array(score_export(export, [s.text for s in pool]))
+    runs = sorted({s.generator_run for s in pool if s.generator_run})
+    for alpha in CONFORMAL_ALPHAS:
+        thr = conformal_threshold(scores, alpha)
+        per_style = {}
+        for r in runs:
+            sc = np.array([scores[i] for i, s in enumerate(pool) if s.generator_run == r])
+            style = r[:-1] if r.endswith("b") else r  # mp1b -> mp1
+            per_style[style] = {
+                "benign_n": int(sc.size),
+                "fpr_in_pool": float(np.mean(sc >= thr)) if sc.size else float("nan"),
+            }
+        out["levels"][f"{alpha:.2f}"] = {
+            "threshold": thr,
+            "pool_fpr": float(np.mean(scores >= thr)),
+            "per_style_fpr_in_pool": per_style,
+        }
+    return out
+
+
+def conformal_threshold(cal_scores: np.ndarray, alpha: float) -> float:
+    """Split-conformal threshold: the ceil((n+1)(1-alpha))-th smallest calibration score. A
+    text is flagged when its score >= this value; if the quantile is undefined at this alpha,
+    returns +inf (flag nothing). Matches ``phase1b_report.conformal_threshold``."""
+    arr = np.sort(np.asarray(cal_scores, dtype=float))
+    n = arr.size
+    if n == 0:
+        return float("inf")
+    k = math.ceil((n + 1) * (1.0 - alpha))
+    if k > n:
+        return float("inf")
+    return float(arr[k - 1])
 
 
 # --------------------------------------------------------------------------- scoring
@@ -431,20 +570,24 @@ def _auc(pos: list[float], neg: list[float]) -> float:
     return (greater + 0.5 * equal) / (p.size * n.size)
 
 
-def pruning_cost(max_features: int | None) -> PruneCost:
-    """Measure, on the validation split only, the accuracy cost of pruning to ``max_features``.
-
-    Compares the full model to the exported (pruned) standalone scorer: AUC, detection at the
-    5% threshold, pruned FPR, and the worst per-text score delta."""
-    _train, val = load_train_val()
-    full = build(max_features=None)
-    kept = build(max_features=max_features)
+def pruning_cost(max_features: int | None, chosen_c: float | None = None) -> PruneCost:
+    """RELATIVE comparison only: how pruning to ``max_features`` changes scores and ranking,
+    measured on the validation set (blind-val + matched-val). These are in-distribution,
+    style-confounded numbers for choosing a pruning level, NOT a performance claim; the honest
+    per-style metrics live in the Limits data. The detection figure uses each model's own
+    conformal 5% threshold."""
+    splits = load_splits()
+    if chosen_c is None:
+        chosen_c, _ = select_c(splits)
+    full = build(max_features=None, chosen_c=chosen_c)
+    kept = build(max_features=max_features, chosen_c=chosen_c)
+    val = splits.val
     texts = [s.text for s in val]
     y = [s.y for s in val]
     sf = score_export(full, texts)
     sk = score_export(kept, texts)
-    thr = kept["thresholds"]["0.05"]
-    thr_full = full["thresholds"]["0.05"]
+    thr = kept["thresholds"]["levels"]["0.05"]["threshold"]
+    thr_full = full["thresholds"]["levels"]["0.05"]["threshold"]
     pos_f = [sf[i] for i in range(len(y)) if y[i] == 1]
     neg_f = [sf[i] for i in range(len(y)) if y[i] == 0]
     pos_k = [sk[i] for i in range(len(y)) if y[i] == 1]
@@ -462,6 +605,103 @@ def pruning_cost(max_features: int | None) -> PruneCost:
         val_fpr_kept=fpr_kept,
         max_score_delta=max((abs(a - b) for a, b in zip(sf, sk, strict=True)), default=0.0),
     )
+
+
+# --------------------------------------------------------------------------- limits metrics
+
+
+PHASE1B_REPORT = ROOT / "docs" / "PHASE1B_REPORT.md"
+
+
+def _parse_tables(md: str) -> list[dict[str, Any]]:
+    """Return [{heading, header:[...], rows:[[...]]}] for every markdown table, tagged with the
+    nearest preceding heading."""
+    tables: list[dict[str, Any]] = []
+    heading = ""
+    block: list[list[str]] = []
+
+    def flush() -> None:
+        if len(block) >= 2:
+            header = block[0]
+            rows = [r for r in block[2:]]  # skip the |---| separator
+            tables.append({"heading": heading, "header": header, "rows": rows})
+        block.clear()
+
+    for line in md.splitlines():
+        if line.startswith("#"):
+            flush()
+            heading = line.lstrip("#").strip()
+        elif line.startswith("|"):
+            block.append([c.strip() for c in line.strip().strip("|").split("|")])
+        else:
+            flush()
+    flush()
+    return tables
+
+
+def _pct(s: str) -> float:
+    return float(s.replace("%", "").strip()) / 100.0
+
+
+def _pair(s: str) -> dict[str, Any]:
+    # "35/40 (87.5%)" -> {correct, total, pct}
+    frac, rest = s.split("(")
+    a, b = frac.strip().split("/")
+    return {"correct": int(a), "total": int(b), "pct": _pct(rest.strip().rstrip(")"))}
+
+
+def load_limits_metrics(report_path: Path = PHASE1B_REPORT) -> dict[str, Any]:
+    """Honest, already-reported metrics for the UI "Limits" panel. Every value is parsed from
+    the committed Phase 1b report and carries its source + split. No metric is invented here."""
+    if not report_path.exists():
+        return {"status": "PENDING", "reason": f"missing {report_path.name}"}
+    tables = _parse_tables(report_path.read_text(encoding="utf-8"))
+    out: dict[str, Any] = {
+        "source": str(report_path.relative_to(ROOT)).replace("\\", "/"),
+        "human_tier": "PENDING",
+    }
+
+    for t in tables:
+        h = t["heading"].lower()
+        if "controls" in h and "recall" in [c.lower() for c in t["header"]]:
+            key = {
+                "full model (char+word)": "full",
+                "emails/urls/digits masked": "masked",
+                "length + punctuation only": "length_punct",
+                "label-shuffled (sanity)": "shuffled",
+            }
+            ctrl = {}
+            for r in t["rows"]:
+                k = key.get(r[0].lower())
+                if k:
+                    ctrl[k] = {"recall": _pct(r[2]), "fpr": _pct(r[3])}
+            out["shortcut_control"] = {
+                "split": "Phase 1a test split, frozen model (in-distribution)",
+                "note": "length+punctuation-only reaching high recall shows much of the raw gap "
+                        "was shallow format, not intent.",
+                **ctrl,
+            }
+        elif "ranking quality" in h:
+            per = {}
+            for r in t["rows"]:
+                per[r[0]] = {"benign_pool": int(r[1]), "auc": float(r[2]),
+                             "within_pair": _pair(r[3])}
+            out["pairwise_ranking"] = {
+                "split": "leave-one-generator-out (matched pairs), held-out style",
+                "per_style": per,
+            }
+        elif h.startswith("calibration at alpha"):
+            alpha = "0.05" if "5%" in h else "0.10"
+            per = out.setdefault("conformal", {
+                "split": "leave-one-style-out conformal; held-out style benign, n=50",
+                "per_style": {},
+            })["per_style"]
+            for r in t["rows"]:
+                if r[1] == "50":
+                    per.setdefault(r[0], {})[alpha] = {
+                        "mean_fpr": _pct(r[2]), "p90_fpr": _pct(r[4]), "mean_recall": _pct(r[5]),
+                    }
+    return out
 
 
 def export_json(export: dict[str, Any]) -> str:

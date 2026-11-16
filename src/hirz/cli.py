@@ -18,25 +18,33 @@ from hirz import export_web as ew
 
 def _cmd_export_web(args: argparse.Namespace) -> int:
     export = ew.build(max_features=args.max_features)
+    export["limits"] = ew.load_limits_metrics()
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(ew.export_json(export) + "\n", encoding="utf-8")
     size = len(ew.export_json(export).encode("utf-8"))
     meta = export["meta"]
     print(f"wrote {out} ({size / 1024:.0f} KiB)")
-    print(f"  config={export['config']} "
+    print(f"  config={export['config']} C={meta['c']} "
           f"features kept={meta['kept_features']}/{meta['full_features']} pruned={meta['pruned']}")
-    print(f"  train={meta['train_n']} val={meta['val_n']} (test split untouched)")
-    thr_str = ", ".join(
-        f"FPR {float(a) * 100:.0f}%->{t:.4f}" for a, t in export["thresholds"].items()
-    )
-    print("  thresholds (val-calibrated): " + thr_str)
+    print(f"  train={meta['train_n']} ({meta['train_composition']})")
+    print(f"  selection: {meta['selection']}; grid {meta['c_grid']}")
+    thr = export["thresholds"]
+    print(f"  shipped thresholds ({thr['method']}, pool n={thr['pool_n']}):")
+    for a, lv in thr.get("levels", {}).items():
+        styles = ", ".join(
+            f"{st}={d['fpr_in_pool'] * 100:.0f}%" for st, d in lv["per_style_fpr_in_pool"].items()
+        )
+        print(f"    alpha {float(a) * 100:.0f}%: thr={lv['threshold']:.4f} "
+              f"pool FPR {lv['pool_fpr'] * 100:.1f}% | per-style FPR {styles}")
+    print(f"  default level: {thr['default_label']}")
+    lim = export["limits"]
+    print(f"  limits metrics source: {lim.get('source', lim.get('status'))} "
+          f"(human tier {lim.get('human_tier', '?')})")
     if args.max_features is not None:
         pc = ew.pruning_cost(args.max_features)
-        print("  pruning cost on validation (full -> kept):")
-        print(f"    AUC {pc.val_auc_full:.4f} -> {pc.val_auc_kept:.4f}")
-        print(f"    detection@5% {pc.val_detect_full:.3f} -> {pc.val_detect_kept:.3f} "
-              f"(kept FPR {pc.val_fpr_kept:.3f})")
+        print("  pruning (RELATIVE comparison on validation only):")
+        print(f"    val AUC {pc.val_auc_full:.4f} -> {pc.val_auc_kept:.4f}")
         print(f"    worst per-text score change: {pc.max_score_delta:.3f}")
     return 0
 
