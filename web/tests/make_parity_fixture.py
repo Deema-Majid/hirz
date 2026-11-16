@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from hirz import export_web as ew  # noqa: E402
-from hirz import model as hmodel  # noqa: E402
 from hirz.normalize import normalized_text  # noqa: E402
 
 ZW = [chr(cp) for cp in (0x200B, 0x200C, 0x200D, 0xFEFF, 0x00AD)]
@@ -76,8 +75,8 @@ def arabize_digits(text: str) -> str:
 
 def main() -> int:
     rng = random.Random(20261116)
-    train, val = ew.load_train_val()
-    base = [s.text for s in (train + val)]
+    m, _chosen_c, _grid, splits = ew.train_exported_model()
+    base = [s.text for s in (splits.train + splits.val)]
     # add richer dataset variety
     for p in (ROOT / "data" / "phase1b" / "matched_pairs.json",
               ROOT / "data" / "phase1b" / "style_benign.json"):
@@ -134,8 +133,7 @@ def main() -> int:
     for t in edge:
         add(t)
 
-    # train the real model (same procedure as the export) and score with it
-    m = hmodel.train([s.text for s in train], [s.y for s in train], ew.CONFIG)
+    # score with the exact shipped model (pair-trained, selected C)
     scores = [float(x) for x in m.proba(texts)]
     normalized = [normalized_text(t) for t in texts]
 
