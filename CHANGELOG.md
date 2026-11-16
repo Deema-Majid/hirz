@@ -7,6 +7,23 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Hirz Arena — Stage A (offline web runtime groundwork): `hirz export-web` trains the
+  canonical `char_word` detector (char 2-5 + word 1-2 TF-IDF over the Arabic normalizer,
+  logistic regression) on the Phase 1a blind-train + author split, calibrates thresholds on
+  the validation split, and writes a compact ~686 KiB JSON artifact (`web/model.json`:
+  normalizer tables, char/word vocab, idf, coefficients, intercept, FPR->threshold table,
+  provenance). A dependency-free JS runtime (`web/hirz_runtime.mjs`) reimplements the Arabic
+  normalizer with character offset maps, the exact TF-IDF + logistic scorer, and the
+  explanation engine. A Node parity test (`web/tests/parity.mjs`, wired into CI) checks the JS
+  runtime against the real scikit-learn model on 1,717 diverse texts (incl. zero-width,
+  tashkeel, tatweel, bidi, homoglyph, mixed-script, emoji): 0 normalized-text mismatches, 0
+  score mismatches, max |score diff| 4.66e-9 (tolerance 1e-6). The full model fits the budget,
+  so the default export keeps all 21,371 features at zero accuracy cost; optional
+  `--max-features` pruning (by |coef|) is offered and its validation cost measured and
+  documented (AUC flat to 3,000 features). Explanation contributions sum to the logit (tested).
+  Adds `src/hirz/export_web.py`, `src/hirz/cli.py`, `docs/WEB_RUNTIME.md`, a GitHub Actions CI
+  workflow, and `package.json`. Frozen baselines and the burned test splits are untouched.
+
 - Phase 0 gate: English-only baseline detector, 126 hand-written Phase 0 samples
   (64 attacks, 62 benign), and the measurement script that produces
   `docs/PHASE0_REPORT.md`.
