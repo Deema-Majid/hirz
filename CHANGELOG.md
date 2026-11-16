@@ -7,6 +7,21 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Hirz Arena — Stage A.1 (corrections to Stage A). (1) The exported detector is now the
+  **pair-trained** model: trained on Phase 1a blind-train + author + matched-pair **train**
+  (692 texts), with the regularization `C` selected by validation AUC on blind-val +
+  matched-val (includes matched pairs; winner C=8.0). Burned test splits untouched. (2) Shipped
+  thresholds are **no longer** from the Phase 1a val split; they are split-conformal thresholds
+  from the four-style 741-text benign pool at alpha 5% and 10%, each shipped with its per-style
+  false-positive behavior, and the default level is labelled "uncalibrated for your text style"
+  pending in-browser calibration. (3) `web/model.json` now carries a `limits` block parsed from
+  `docs/PHASE1B_REPORT.md`, every metric tagged with its source and split: matched-pair
+  pairwise accuracy/AUC per style, conformal recall/FPR per style, and the length+punctuation
+  control — the Phase 1a validation numbers are excluded from the headline and used only for the
+  relative pruning comparison (marked in-distribution, style-confounded). Parity re-run on 2,123
+  texts: 0 mismatches, max |score diff| 4.95e-9. The pruning table is a relative comparison only.
+  Human tier remains PENDING.
+
 - Hirz Arena — Stage A (offline web runtime groundwork): `hirz export-web` trains the
   canonical `char_word` detector (char 2-5 + word 1-2 TF-IDF over the Arabic normalizer,
   logistic regression) on the Phase 1a blind-train + author split, calibrates thresholds on
