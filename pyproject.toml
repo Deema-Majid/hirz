@@ -67,6 +67,12 @@ ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module
 "tests/test_model.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502"]
 "tests/test_blind_pipeline.py" = ["E501", "RUF001"]
 "tests/test_phase1b.py" = ["RUF001", "E501"]
+"tests/test_export_web.py" = ["RUF001", "RUF002", "RUF003", "E501"]
+# The export module reimplements sklearn's char/word analyzers; the backslash escapes in the
+# token pattern and the private-member access to pin the split are intentional.
+"src/hirz/export_web.py" = ["RUF001", "RUF002", "RUF003"]
+# The parity-fixture generator embeds obfuscation characters built from chr().
+"web/tests/make_parity_fixture.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 # Report builders assemble one long document; splitting them hurts readability.
 "scripts/phase1a_report.py" = ["PLR0915"]
 "scripts/phase1b_report.py" = ["PLR0915", "PLR0911", "PLR0913", "PLR0917", "RUF001", "RUF003"]
