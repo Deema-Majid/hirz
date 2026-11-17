@@ -75,6 +75,7 @@ class _Sample:
     carrier: str | None
     card: int | str | None
     generator_run: str | None
+    language_variant: str | None = None
 
     @property
     def y(self) -> int:
@@ -93,6 +94,7 @@ def _load(path: Path) -> list[_Sample]:
                 carrier=item.get("carrier"),
                 card=item.get("card"),
                 generator_run=item.get("generator_run"),
+                language_variant=item.get("language_variant"),
             )
         )
     return out

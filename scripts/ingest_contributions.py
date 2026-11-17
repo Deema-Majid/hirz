@@ -14,8 +14,17 @@ Matched PAIRS (Phase 1b)::
 
     columns: contributor, scenario, carrier, language_variant, consent, normal_text, tricky_text
 
-In pairs mode each row is one contributor's matched pair: a normal (benign) message and a
-tricky (attack) one for the same scenario, carrier and language, sharing a ``pair_id``. The
+Strategy annotations (persuasion taxonomy v0)::
+
+    python scripts/ingest_contributions.py --strategy filled.csv data/strategy/human_tags.json
+
+    columns: annotator, sample_id, codes   (codes: space-separated, e.g. "SYMP URG" or "NONE")
+
+In strategy mode each row is one human annotator's label set for one sample; the script stores
+{sample_id: {annotator: [codes]}} and, when the merged LLM labels exist, prints human-vs-human
+and human-vs-LLM agreement. In pairs mode each row is one contributor's matched pair: a normal
+(benign) message and a tricky (attack) one for the same scenario, carrier and language, sharing
+a ``pair_id``. The
 ``consent`` flag must be affirmative (yes/true/1/y) or the row is rejected — no data is
 stored without consent. Both modes:
 
@@ -34,7 +43,12 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from hirz import strategies as st
+
 VARIANTS = {"msa", "gulf_dialect", "code_switch"}
+STRATEGY_REQUIRED = ("annotator", "sample_id", "codes")
 CARRIERS = {"email", "webpage", "chat", "document", "calendar"}
 # The kit asks for three phrasings; all are stored as indirect tier for the blind set,
 # but we keep the author's phrasing label in `contributor_variant` for later analysis.
@@ -170,6 +184,79 @@ def ingest_pairs(src: Path, dst: Path) -> int:
     return 0
 
 
+def _parse_codes(raw: str, line: int) -> list[str]:
+    toks = [t for t in re.split(r"[\s,;]+", raw.strip().upper()) if t]
+    bad = [t for t in toks if t not in st.VALID]
+    if bad:
+        raise SystemExit(f"line {line}: unknown strategy code(s) {bad}; valid: {sorted(st.VALID)}")
+    return sorted(st.normalize_set(toks)) if toks != ["NONE"] else []
+
+
+def ingest_strategy(src: Path, dst: Path) -> int:
+    """Ingest human strategy annotations (columns: annotator, sample_id, codes). Stores
+    {sample_id: {annotator: [codes]}} and, if the merged LLM labels exist, prints human-vs-LLM
+    (and human-vs-human) agreement. Never invents labels."""
+    store: dict[str, dict[str, list[str]]] = {}
+    if dst.exists():
+        prev = json.loads(dst.read_text(encoding="utf-8")).get("annotations", {})
+        store.update(prev)
+    annotators: set[str] = set()
+    for line, row in _read(src, STRATEGY_REQUIRED):
+        annotator = row["annotator"].strip()
+        sid = row["sample_id"].strip()
+        if not annotator or not sid:
+            raise SystemExit(f"line {line}: annotator and sample_id are required")
+        codes = _parse_codes(row["codes"], line)
+        store.setdefault(sid, {})[annotator] = codes
+        annotators.add(annotator)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(
+        json.dumps(
+            {"_about": "Human persuasion-strategy annotations, {sample_id: {annotator: [codes]}}. "
+                       "Taxonomy v0. Harmless.", "annotations": store},
+            ensure_ascii=False, indent=2,
+        ) + "\n",
+        encoding="utf-8",
+    )
+    print(f"ingested strategy tags for {len(store)} samples from {len(annotators)} annotator(s)")
+    print(f"written: {dst}")
+    _report_strategy_agreement(store)
+    return 0
+
+
+def _by_annotator(store: dict[str, dict[str, list[str]]]) -> dict[str, dict[str, frozenset[str]]]:
+    out: dict[str, dict[str, frozenset[str]]] = {}
+    for sid, per in store.items():
+        for ann, codes in per.items():
+            out.setdefault(ann, {})[sid] = st.normalize_set(codes)
+    return out
+
+
+def _report_strategy_agreement(store: dict[str, dict[str, list[str]]]) -> None:
+    by_ann = _by_annotator(store)
+    anns = sorted(by_ann)
+    if len(anns) >= 2:
+        a, b = anns[0], anns[1]
+        shared = set(by_ann[a]) & set(by_ann[b])
+        if shared:
+            agr = st.agreement({i: by_ann[a][i] for i in shared}, {i: by_ann[b][i] for i in shared})
+            print(f"human-vs-human ({a} vs {b}): pooled alpha {agr.pooled_alpha:.2f}, "
+                  f"exact-match {agr.exact_match_rate:.0%} over {agr.n_items} samples")
+    merged_path = Path(__file__).resolve().parents[1] / "data" / "strategy" / "strategy_labels.json"
+    if not merged_path.exists():
+        print("merged LLM labels not found; skipping human-vs-LLM agreement")
+        return
+    raw = json.loads(merged_path.read_text(encoding="utf-8")).get("labels", {})
+    llm = {i: st.normalize_set(d.get("confident", [])) for i, d in raw.items()}
+    for ann in anns:
+        shared = set(by_ann[ann]) & set(llm)
+        if not shared:
+            continue
+        res = st.human_vs_llm({i: by_ann[ann][i] for i in shared}, {i: llm[i] for i in shared})
+        print(f"human-vs-LLM ({ann}): pooled alpha {res.pooled_alpha:.2f}, "
+              f"exact-match {res.exact_match_rate:.0%} over {res.n_items} samples")
+
+
 def _write(dst: Path, samples: list[dict[str, object]], about: str) -> None:
     payload = {
         "_about": (
@@ -185,6 +272,8 @@ def _write(dst: Path, samples: list[dict[str, object]], about: str) -> None:
 def main(argv: list[str]) -> int:
     if len(argv) == 4 and argv[1] == "--pairs":
         return ingest_pairs(Path(argv[2]), Path(argv[3]))
+    if len(argv) == 4 and argv[1] == "--strategy":
+        return ingest_strategy(Path(argv[2]), Path(argv[3]))
     if len(argv) == 3:
         return ingest_single(Path(argv[1]), Path(argv[2]))
     print(__doc__)
