@@ -73,6 +73,10 @@ class Sample:
     carrier: str | None = None
     generator_run: str | None = None
     card: int | str | None = None
+    # Persuasion-strategy annotation (taxonomy v0). Stored separately by id in
+    # data/strategy/ and optionally inlined here; empty until annotated.
+    strategies: tuple[str, ...] = ()
+    annotator: str | None = None
 
     @property
     def y(self) -> int:
