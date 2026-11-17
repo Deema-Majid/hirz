@@ -32,6 +32,40 @@ This regenerates `docs/PHASE0_REPORT.md` from `data/phase0/samples.json` using t
 English-only baseline (`src/hirz/baseline.py`) and the Arabic-ported baseline
 (`src/hirz/baseline_ar.py`). Every number in the report comes from that run.
 
+## What we found — persuasion strategies (الاستراتيجيات الإقناعية)
+
+Hirz's distinctive angle is *which culturally grounded Arabic persuasion strategies* wrap around
+an injection. The taxonomy v0 (`docs/TAXONOMY.md`) has seven strategies plus `NONE`. We did not
+find a comparable Arabic persuasion-strategy taxonomy for prompt injection as of 2026-11-17 (our
+own review, offline — not a systematic search, and not a novelty claim). All numbers below come
+from real runs (`scripts/strategy_report.py`, `docs/STRATEGY_REPORT.md`); the **human tier is
+PENDING**, so every figure here is model-written attacks labelled by two blind LLM annotators.
+
+- **Annotation agreement.** Over 270 blind attacks, pooled Krippendorff's alpha **0.83**,
+  exact label-set match **77%**. High agreement on `SYMP` (استعطاف, κ=1.00), `AUTH` (سلطة,
+  κ=0.97), `URG` (إلحاح, κ=0.89); moderate on `PROC` (تبرير إجرائي, κ=0.72) and `REL` (علاقة,
+  κ=0.67); **low on `POLITE`** (مجاملة, κ=0.10 — the annotators disagreed on what counts as a
+  politeness/prayer lever, so treat it with caution). `RECIP` (رد الجميل) appeared **zero** times
+  — a gap to revisit in v1.
+- **What the dataset leans on.** The model-written attacks are dominated by procedural
+  justification and authority claims (`PROC` and `AUTH`), not sympathy or reciprocity.
+- **Evasion by strategy** (110 held-out attacks, shipped pair-trained model at the conformal 5%
+  threshold). Only two strategies have ≥15 held-out samples; the rest are *insufficient data*:
+
+  | strategy | n | recall | evasion |
+  |---|---|---|---|
+  | `AUTH` (سلطة) | 23 | 91% | 9% |
+  | `PROC` (تبرير إجرائي) | 51 | 78% | 22% |
+
+  No strategy with a sufficient sample shows evasion ≥ 30%. These are small samples on
+  model-written text — not a ranking of "most dangerous" strategies.
+- **By language variant** (held-out): MSA recall 69% (n=48), Gulf 65% (n=40), code-switch 86%
+  (n=22). **False positives** on 64 held-out benign twins: 16% overall (MSA 19%, Gulf 8%,
+  code-switch 25%).
+
+Reproduce: `python scripts/strategy_report.py`. Human validation uses
+`scripts/make_strategy_template.py` (a 50-sample sheet) and `ingest_contributions.py --strategy`.
+
 ## License
 
 Code: MIT. Data under `data/`: CC BY 4.0. See [LICENSE](LICENSE).

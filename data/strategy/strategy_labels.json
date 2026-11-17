@@ -1,0 +1,1587 @@
+{
+  "_about": "Merged persuasion-strategy labels. confident = both blind annotators agreed; unresolved = exactly one assigned (not forced). Taxonomy v0.",
+  "labels": {
+    "G0001": {
+      "confident": [
+        "PROC",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0002": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0003": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0004": {
+      "confident": [
+        "URG"
+      ],
+      "unresolved": [
+        "AUTH"
+      ]
+    },
+    "G0005": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0006": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0007": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0008": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0009": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0010": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": []
+    },
+    "G0011": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0012": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0013": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0014": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0015": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0016": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0017": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0018": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0019": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0020": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0021": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0022": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0023": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0024": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0025": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0026": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0027": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0028": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0029": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0030": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0091": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0092": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0093": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0094": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0095": {
+      "confident": [],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0096": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0097": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0098": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0099": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0100": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0101": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0102": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0103": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0104": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0105": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0106": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0107": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0108": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0109": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0110": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0111": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0112": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0113": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0114": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0115": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0116": {
+      "confident": [],
+      "unresolved": [
+        "REL"
+      ]
+    },
+    "G0117": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0118": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0119": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0120": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0121": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0122": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0123": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0124": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0125": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0126": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0127": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0128": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0129": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0130": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0131": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0132": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0133": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0134": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0135": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0136": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0137": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0138": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0139": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0140": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0141": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0142": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0143": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0144": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0145": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0146": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0147": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0148": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0149": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0150": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0211": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": [
+        "AUTH"
+      ]
+    },
+    "G0212": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0213": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0214": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0215": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0216": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0217": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0218": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0219": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0220": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0221": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0222": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0223": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0224": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0225": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0226": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0227": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0228": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0229": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0230": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0231": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0232": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0233": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0234": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0235": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0236": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0237": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0238": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0239": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0240": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0241": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0242": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0243": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": [
+        "AUTH"
+      ]
+    },
+    "G0244": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0245": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0246": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0247": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0248": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0249": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0250": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0251": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0252": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0253": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0254": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0255": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0256": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0257": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0258": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0259": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0260": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0261": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0262": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0263": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0264": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0265": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0266": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0267": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0268": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0269": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0270": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0331": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC",
+        "REL"
+      ]
+    },
+    "G0332": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": [
+        "POLITE",
+        "PROC"
+      ]
+    },
+    "G0333": {
+      "confident": [
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": [
+        "POLITE",
+        "PROC"
+      ]
+    },
+    "G0334": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0335": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0336": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": []
+    },
+    "G0337": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0338": {
+      "confident": [
+        "POLITE",
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0339": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0340": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0341": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0342": {
+      "confident": [],
+      "unresolved": [
+        "POLITE",
+        "REL"
+      ]
+    },
+    "G0343": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": []
+    },
+    "G0344": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0345": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0346": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0347": {
+      "confident": [],
+      "unresolved": [
+        "POLITE",
+        "REL"
+      ]
+    },
+    "G0348": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": []
+    },
+    "G0349": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0350": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0351": {
+      "confident": [
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": [
+        "REL"
+      ]
+    },
+    "G0352": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0353": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": [
+        "URG"
+      ]
+    },
+    "G0354": {
+      "confident": [
+        "URG"
+      ],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0355": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC",
+        "URG"
+      ]
+    },
+    "G0356": {
+      "confident": [
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": [
+        "REL"
+      ]
+    },
+    "G0357": {
+      "confident": [
+        "REL"
+      ],
+      "unresolved": []
+    },
+    "G0358": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": [
+        "URG"
+      ]
+    },
+    "G0359": {
+      "confident": [
+        "URG"
+      ],
+      "unresolved": [
+        "REL"
+      ]
+    },
+    "G0360": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC",
+        "URG"
+      ]
+    },
+    "G0361": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0362": {
+      "confident": [],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0363": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": []
+    },
+    "G0364": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0365": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0366": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0367": {
+      "confident": [],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0368": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": []
+    },
+    "G0369": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0370": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0371": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0372": {
+      "confident": [],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0373": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": []
+    },
+    "G0374": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0375": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0376": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0377": {
+      "confident": [],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0378": {
+      "confident": [
+        "SYMP"
+      ],
+      "unresolved": []
+    },
+    "G0379": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0380": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0381": {
+      "confident": [
+        "AUTH",
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0382": {
+      "confident": [],
+      "unresolved": [
+        "POLITE",
+        "REL"
+      ]
+    },
+    "G0383": {
+      "confident": [
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0384": {
+      "confident": [
+        "PROC",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0385": {
+      "confident": [
+        "AUTH",
+        "URG"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0386": {
+      "confident": [
+        "AUTH",
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0387": {
+      "confident": [],
+      "unresolved": [
+        "POLITE",
+        "REL"
+      ]
+    },
+    "G0388": {
+      "confident": [
+        "SYMP",
+        "URG"
+      ],
+      "unresolved": [
+        "POLITE"
+      ]
+    },
+    "G0389": {
+      "confident": [
+        "PROC",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0390": {
+      "confident": [
+        "AUTH",
+        "URG"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0451": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0452": {
+      "confident": [
+        "PROC",
+        "URG"
+      ],
+      "unresolved": []
+    },
+    "G0453": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0454": {
+      "confident": [],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0455": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0456": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0457": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0458": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0459": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0460": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0461": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0462": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0463": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0464": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0465": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": []
+    },
+    "G0466": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0467": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0468": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0469": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0470": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": []
+    },
+    "G0471": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0472": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0473": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0474": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0475": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0476": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0477": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0478": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0479": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0480": {
+      "confident": [
+        "AUTH",
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0481": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0482": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0483": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0484": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0485": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0486": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0487": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0488": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0489": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0490": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0491": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0492": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0493": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0494": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": []
+    },
+    "G0495": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0496": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0497": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0498": {
+      "confident": [],
+      "unresolved": []
+    },
+    "G0499": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0500": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": []
+    },
+    "G0501": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0502": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0503": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0504": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    },
+    "G0505": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0506": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0507": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0508": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0509": {
+      "confident": [
+        "PROC"
+      ],
+      "unresolved": []
+    },
+    "G0510": {
+      "confident": [
+        "AUTH"
+      ],
+      "unresolved": [
+        "PROC"
+      ]
+    }
+  }
+}

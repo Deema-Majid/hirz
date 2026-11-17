@@ -7,6 +7,23 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Persuasion-strategy analysis layer. Taxonomy v0 (`docs/TAXONOMY.md`, Arabic + English): seven
+  culturally grounded strategies (استعطاف/علاقة/سلطة/إلحاح/مجاملة/تبرير إجرائي/رد الجميل) plus
+  NONE, with decision rules, three harmless fake examples each, an annotation guide and
+  versioning; states no comparable taxonomy was found by us as of 2026-11-17 (not a novelty
+  claim). `hirz.strategies` adds multi-label agreement (Cohen's kappa, Krippendorff's alpha),
+  confident/unresolved merge and human-vs-LLM agreement; the sample schema gains
+  `strategies`/`annotator`. The 270 blind attacks were labelled by **two independent blind LLM
+  annotators** (separate clean-context agents, guide + text only): pooled alpha 0.83, exact-match
+  77%; high agreement on SYMP/AUTH/URG, low on POLITE (κ=0.10, flagged), RECIP unused.
+  `scripts/strategy_report.py` evaluates recall/evasion per strategy and per language variant
+  with bootstrap CIs on held-out attacks at the shipped conformal 5% threshold (AUTH recall 91%
+  n=23; PROC 78% n=51; others <15 held-out → insufficient data), plus the false-positive profile
+  on held-out benign twins (16%). `make_strategy_template.py` (50-sample sheet) and
+  `ingest_contributions.py --strategy` support human validation; README gains a "What we found"
+  section from the real numbers. Human tier PENDING. Frozen baselines and burned splits for
+  selection untouched.
+
 - Hirz Arena — Stage A.1 (corrections to Stage A). (1) The exported detector is now the
   **pair-trained** model: trained on Phase 1a blind-train + author + matched-pair **train**
   (692 texts), with the regularization `C` selected by validation AUC on blind-val +

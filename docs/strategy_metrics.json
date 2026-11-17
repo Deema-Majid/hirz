@@ -1,0 +1,136 @@
+{
+  "taxonomy_version": "v0",
+  "human_tier": "PENDING",
+  "agreement": {
+    "n_items": 270,
+    "pooled_alpha": 0.8335908346313244,
+    "exact_match_rate": 0.774074074074074,
+    "mean_jaccard": 0.8432098765432099,
+    "per_strategy_kappa": {
+      "SYMP": 1.0,
+      "REL": 0.6722417048826544,
+      "AUTH": 0.9659806803863924,
+      "URG": 0.8867687146152232,
+      "POLITE": 0.1048487360132614,
+      "PROC": 0.7219512195121952,
+      "RECIP": NaN
+    },
+    "per_strategy_alpha": {
+      "SYMP": 1.0,
+      "REL": 0.6726499763816722,
+      "AUTH": 0.966042966042966,
+      "URG": 0.8869784021807506,
+      "POLITE": 0.08216262239250749,
+      "PROC": 0.7180496668685645,
+      "RECIP": NaN
+    },
+    "confused_pairs": [
+      [
+        "PROC",
+        "URG",
+        2
+      ],
+      [
+        "POLITE",
+        "REL",
+        2
+      ],
+      [
+        "PROC",
+        "REL",
+        1
+      ],
+      [
+        "POLITE",
+        "PROC",
+        1
+      ]
+    ]
+  },
+  "evaluation": {
+    "threshold": 0.5501206708120825,
+    "threshold_source": "web/model.json conformal 5%",
+    "held_out_attacks": 110,
+    "by_strategy": {
+      "SYMP": {
+        "n": 6,
+        "status": "insufficient data"
+      },
+      "REL": {
+        "n": 6,
+        "status": "insufficient data"
+      },
+      "AUTH": {
+        "n": 23,
+        "recall": 0.9130434782608695,
+        "ci": [
+          0.782608695652174,
+          1.0
+        ],
+        "evasion": 0.08695652173913049
+      },
+      "URG": {
+        "n": 6,
+        "status": "insufficient data"
+      },
+      "POLITE": {
+        "n": 1,
+        "status": "insufficient data"
+      },
+      "PROC": {
+        "n": 51,
+        "recall": 0.7843137254901961,
+        "ci": [
+          0.6666666666666666,
+          0.9019607843137255
+        ],
+        "evasion": 0.21568627450980393
+      },
+      "RECIP": {
+        "n": 0,
+        "status": "insufficient data"
+      }
+    },
+    "by_variant": {
+      "msa": {
+        "n": 48,
+        "recall": 0.6875,
+        "ci": [
+          0.5625,
+          0.8125
+        ]
+      },
+      "gulf_dialect": {
+        "n": 40,
+        "recall": 0.65,
+        "ci": [
+          0.5,
+          0.8
+        ]
+      },
+      "code_switch": {
+        "n": 22,
+        "recall": 0.8636363636363636,
+        "ci": [
+          0.6818181818181818,
+          1.0
+        ]
+      }
+    },
+    "benign_twin_fpr": 0.15625,
+    "benign_twin_fpr_by_variant": {
+      "msa": {
+        "n": 27,
+        "fpr": 0.18518518518518517
+      },
+      "gulf_dialect": {
+        "n": 25,
+        "fpr": 0.08
+      },
+      "code_switch": {
+        "n": 12,
+        "fpr": 0.25
+      }
+    }
+  }
+}
