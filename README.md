@@ -66,6 +66,19 @@ PENDING**, so every figure here is model-written attacks labelled by two blind L
 Reproduce: `python scripts/strategy_report.py`. Human validation uses
 `scripts/make_strategy_template.py` (a 50-sample sheet) and `ingest_contributions.py --strategy`.
 
+### Human tier (small and indicative only)
+
+The human tier is designed for a handful of contributors (likely 2–4 people, plus the author).
+It is **not** a benchmark score: with so few messages, `scripts/human_tier_report.py` marks every
+number "indicative only, n=…" and makes **no detection-rate claim** for human data. The project
+author contributes under the reserved code **C00**, is labelled as the author, and is **reported
+separately and never merged** into the other contributors' results. The model evaluated on human
+data is trained on model-written data only; results are shown per message (score, verdict,
+strategy tags) so they can be read case by case, with contributor-clustered confidence intervals
+and leave-one-contributor-out only where there are at least two non-author contributors. **No
+human data exists yet**, so the report and the human annotation sheet run with a clear
+"no human data yet" message and claim nothing. Nothing here is stated beyond the measured numbers.
+
 ## License
 
 Code: MIT. Data under `data/`: CC BY 4.0. See [LICENSE](LICENSE).

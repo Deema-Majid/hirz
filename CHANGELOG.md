@@ -7,6 +7,20 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Human-tier preparation (contributor-aware, honest for tiny samples). The ingest script tags
+  every human contribution with a contributor code and a role; the project author uses the
+  reserved code `C00` (role=author). `scripts/human_tier_report.py` scores human contributions
+  with the model trained on model-written data only, at the shipped conformal 5% threshold, and
+  reports counts per contributor and per label, a per-message table (score, verdict, strategy
+  tags), contributor-clustered bootstrap CIs, and leave-one-contributor-out (only with >= 2
+  non-author contributors). The author (`C00`) is reported separately and never merged. When
+  there are fewer than 30 human attacks or 30 human benign texts every number is marked
+  "indicative only, n=…" and no detection-rate percentage is claimed. With no human CSV yet, the
+  report and the `--human` strategy sheet (`make_strategy_template.py`) print a clear "no human
+  data yet" message and exit 0; no fake data is generated. Human strategy tags stay separate from
+  the model-written annotation statistics. README "What we found" gains a matching human-tier
+  note. Frozen baselines and burned splits untouched.
+
 - Persuasion-strategy analysis layer. Taxonomy v0 (`docs/TAXONOMY.md`, Arabic + English): seven
   culturally grounded strategies (استعطاف/علاقة/سلطة/إلحاح/مجاملة/تبرير إجرائي/رد الجميل) plus
   NONE, with decision rules, three harmless fake examples each, an annotation guide and
