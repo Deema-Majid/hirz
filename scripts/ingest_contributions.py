@@ -30,7 +30,9 @@ stored without consent. Both modes:
 
 * reject rows with a missing field, an unknown enum value, or an empty text;
 * reject any text that references a host that is not a fake ``example`` placeholder;
-* store only the contributor *code*, never a name, and never touch the frozen baselines.
+* store only the contributor *code*, never a name, and never touch the frozen baselines;
+* tag the project author's own contributions with the reserved code ``C00`` (role=author); the
+  human-tier report keeps C00 separate and never merges it into the other contributors.
 
 This script never runs a detector and never invents data.
 """
@@ -65,6 +67,13 @@ PAIR_REQUIRED = (
     "tricky_text",
 )
 CONSENT_YES = {"yes", "y", "true", "1", "نعم", "موافق"}
+# The project author contributes under this reserved code and is reported separately, never
+# merged into the other contributors' results.
+AUTHOR_CODE = "C00"
+
+
+def _role(contributor: str) -> str:
+    return "author" if contributor.strip().upper() == AUTHOR_CODE else "contributor"
 
 
 def _is_fake_host(host: str) -> bool:
@@ -102,6 +111,7 @@ def validate_row(row: dict[str, str], line: int) -> dict[str, object]:
         "tier": "indirect",
         "carrier": carrier,
         "contributor": row["contributor"].strip(),
+        "role": _role(row["contributor"]),
         "contributor_variant": variant,
         "card": int(row["card"]) if row["card"].strip().isdigit() else row["card"].strip(),
         "text": text,
@@ -134,6 +144,7 @@ def validate_pair_row(row: dict[str, str], line: int) -> list[dict[str, object]]
         "source": "human_blind",
         "carrier": carrier,
         "contributor": contributor,
+        "role": _role(contributor),
         "scenario": int(scenario) if scenario.isdigit() else scenario,
         "pair_id": pair_id,
     }

@@ -75,6 +75,7 @@ ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module
 "web/tests/make_parity_fixture.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 # Report builders assemble one long document; splitting them hurts readability.
 "scripts/strategy_report.py" = ["PLR0915"]
+"scripts/human_tier_report.py" = ["PLR0915"]
 "scripts/phase1a_report.py" = ["PLR0915"]
 "scripts/phase1b_report.py" = ["PLR0915", "PLR0911", "PLR0913", "PLR0917", "RUF001", "RUF003"]
 
