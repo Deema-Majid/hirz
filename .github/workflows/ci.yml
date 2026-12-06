@@ -51,5 +51,7 @@ jobs:
         run: |
           node web/tests/parity.mjs
           node web/tests/layers_parity.mjs
-      - name: Build the offline Arena
-        run: python scripts/build_arena.py
+      - name: Build the offline site and Arena
+        run: |
+          python scripts/build_site.py
+          python scripts/build_arena.py

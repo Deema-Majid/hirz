@@ -7,7 +7,16 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
-- Hirz Arena (`web/arena.html`): a single self-contained, offline red-team game. The player writes
+- Hirz site + live analyzer (`web/index.html`): the project's integrated, serious public face as a
+  single self-contained offline page. An Arabic-first narrative (the idea "لغتنا ليست ثغرة", the
+  threat, the evidence, how it works, and an honest roadmap) around a **live analyzer**: paste an
+  Arabic message and see a transparent verdict with a risk score, a side-by-side comparison showing
+  a common English regex filter miss the attack while Hirz catches it, the rhetorical devices named
+  in Arabic, the dialect register, and the obfuscation the normalizer removed — plus optional
+  conformal calibration with a small-sample warning. Uses the real engine (JS↔Python parity to
+  1e-6; layers parity 0/576). Assembled by `scripts/build_site.py`. Frozen baselines untouched.
+
+- Hirz Arena (`web/arena.html`): a single self-contained, offline red-team mode (for researchers). The player writes
   an Arabic injection and tries to beat three guards — L1 (English regex baseline), L2 (Arabic
   regex baseline), L3 (Hirz at the conformal 5% threshold) — with a live "why" panel showing the
   risk score, the rhetorical devices named in Arabic, the dialect register, and the obfuscation the

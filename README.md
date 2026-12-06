@@ -79,25 +79,24 @@ and leave-one-contributor-out only where there are at least two non-author contr
 human data exists yet**, so the report and the human annotation sheet run with a clear
 "no human data yet" message and claim nothing. Nothing here is stated beyond the measured numbers.
 
-## Hirz Arena — play against the guards (ساحة حِرز)
+## The Hirz site + live analyzer (web/index.html)
 
-`web/arena.html` is a single self-contained file that runs **offline by double-click** (no server,
-no network, no API key): a red-team game where you write an Arabic injection and try to beat three
-guards — L1 (English regex baseline), L2 (Arabic regex baseline), and L3 (Hirz, the learned model
-at a conformal 5% threshold). It shows, live, everything the project built:
+`web/index.html` is a single self-contained page that runs **offline by double-click** (no server,
+no network, no API key): the project's public face and a serious **live analyzer**. Paste an
+Arabic message and Hirz shows, transparently:
 
-- the **real detector** (the JS runtime matches the Python model to 1e-6);
-- the **"why" panel** — risk score, the rhetorical **devices** named in Arabic (سلطة، إلحاح،
-  استعطاف، دعاء…), the **dialect register** (فصحى / خليجي / مزج), and the obfuscation the
-  normalizer removed;
-- **in-browser calibration** (paste your own benign messages to recompute the threshold, with an
-  honest small-sample warning), a local scoreboard, and consented local export;
-- an honest **About / Limits** panel built from the real numbers.
+- a **verdict** with a risk score, and a side-by-side comparison that makes the point — a common
+  English regex filter **misses** the Arabic/obfuscated attack while Hirz **catches** it;
+- the **"why"** — the rhetorical manipulation **devices** named in Arabic (سلطة، إلحاح، استعطاف،
+  دعاء…), the **dialect register** (فصحى / خليجي / مزج), and the obfuscation the normalizer removed;
+- optional **conformal calibration** on your own benign messages, with an honest small-sample
+  warning; and an honest limits/evidence framing throughout.
 
-The three guards and the two interpretable layers are ported to JavaScript from the frozen Python
-code, and a Node test checks them against Python on 576 texts with **0 mismatches**. The
-"valid attack" check is a documented heuristic (payload + length), and its limits are stated in the
-UI. Build it with `python scripts/build_arena.py`; open `web/arena.html`.
+The detector in the page is the real model (the JS runtime matches Python to 1e-6), and the two
+guards plus the interpretable layers are ported to JavaScript from the frozen Python code and pinned
+by a Node test against Python on 576 texts with **0 mismatches**. Build it with
+`python scripts/build_site.py`; open `web/index.html`. (A separate `web/arena.html`, built by
+`scripts/build_arena.py`, offers an interactive red-team mode for researchers.)
 
 ## License
 
