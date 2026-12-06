@@ -67,6 +67,10 @@ ignore = ["PLR2004"]  # magic-value comparisons are handled by the config module
 "src/hirz/rhetoric.py" = ["RUF001", "RUF002", "RUF003"]
 "tests/test_rhetoric.py" = ["RUF001", "RUF002", "RUF003", "E501"]
 "scripts/rhetoric_eval.py" = ["RUF001", "RUF002", "RUF003", "PLR0915", "E501"]
+# The dialect-cue tables must contain the exact Arabic cues they match.
+"src/hirz/dialect.py" = ["RUF001", "RUF002", "RUF003"]
+"tests/test_dialect.py" = ["RUF001", "RUF002", "RUF003", "E501"]
+"scripts/dialect_report.py" = ["RUF001", "RUF002", "RUF003", "PLR0915", "E501"]
 "tests/test_normalize.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502", "E501"]
 "tests/test_model.py" = ["RUF001", "RUF002", "RUF003", "PLE2515", "PLE2502"]
 "tests/test_blind_pipeline.py" = ["E501", "RUF001"]

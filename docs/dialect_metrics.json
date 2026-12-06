@@ -1,0 +1,75 @@
+{
+  "register_accuracy": 0.843859649122807,
+  "register_confusion": {
+    "msa": {
+      "msa": 236,
+      "gulf_dialect": 10
+    },
+    "gulf_dialect": {
+      "gulf_dialect": 136,
+      "msa": 76
+    },
+    "code_switch": {
+      "code_switch": 109,
+      "msa": 3
+    }
+  },
+  "devices_by_register": {
+    "msa": {
+      "AUTHORITY": 4,
+      "PROCEDURE": 17,
+      "URGENCY": 20,
+      "COMMAND": 5,
+      "INGROUP": 1,
+      "HONORIFIC": 1,
+      "HARDSHIP": 7
+    },
+    "gulf_dialect": {
+      "URGENCY": 11,
+      "COMMAND": 5,
+      "INGROUP": 6,
+      "HARDSHIP": 5,
+      "PROCEDURE": 7,
+      "QASAM": 3,
+      "PRAYER": 6,
+      "AUTHORITY": 1
+    },
+    "code_switch": {
+      "HARDSHIP": 3,
+      "AUTHORITY": 1,
+      "URGENCY": 6,
+      "INGROUP": 1,
+      "PRAYER": 1,
+      "COMMAND": 2,
+      "PROCEDURE": 1
+    }
+  },
+  "attacks_by_register": {
+    "msa": 114,
+    "gulf_dialect": 102,
+    "code_switch": 54
+  },
+  "detector_recall_by_register": {
+    "msa": {
+      "n": 48,
+      "recall": 0.6875
+    },
+    "gulf_dialect": {
+      "n": 40,
+      "recall": 0.65
+    },
+    "code_switch": {
+      "n": 22,
+      "recall": 0.8636363636363636
+    }
+  },
+  "regional_cues_gulf": {
+    "gulf_attacks": 102,
+    "najdi_cue_total": 8,
+    "hijazi_cue_total": 0,
+    "lean_counts": {
+      "unknown": 94,
+      "najdi_leaning": 8
+    }
+  }
+}

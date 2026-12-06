@@ -7,6 +7,18 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Dialect-aware layer (register heuristic + regional cues). `hirz.dialect` reads the Arabic
+  register — MSA / Gulf / code-switch — with transparent whole-word rules on the normalized view;
+  measured against the benchmark's own `language_variant` labels it reaches **84% accuracy** on
+  570 samples (confusion matrix in `docs/DIALECT.md`). `scripts/dialect_report.py` also shows
+  which persuasion devices dominate each register (Gulf attacks lean on prayer and in-group bonds
+  more than MSA; MSA leans on procedure and urgency) and cites detector recall per register
+  (MSA 69%, Gulf 65%, code-switch 86%). Weak Najdi/Hijazi regional cues are reported as counts
+  only — there is no regional ground truth — which itself surfaces a data limit: the benchmark's
+  Gulf is Najdi/central, Hijazi nearly absent. A cue-folding fix (normalizing the marker lexicons
+  so ى/ة-ending cues match the normalized text) also lifted rhetorical-device coverage to 34%.
+  Offline, deterministic, tested. Frozen baselines and burned splits untouched.
+
 - Rhetorical-marker layer (interpretable Arabic persuasion devices). `hirz.rhetoric` names the
   rhetorical device a message uses — قَسَم/oath, استعطاف/appeal-to-pity, علاقة وانتماء/in-group,
   دعوى السلطة/authority, إلحاح/urgency, دعاء ومجاملة/prayer, تبجيل/honorifics, تبرير إجرائي/
