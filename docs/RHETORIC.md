@@ -55,14 +55,14 @@ epistolary tradition (البلاغة وفن الترسّل). This document expla
 ## الصدق — honesty
 
 هذا الربط **قراءتنا**، لا حكم نهائي. اتفاق الأدوات القاعدية مع التوسيم الأعمى (بالتفصيل في
-`docs/RHETORIC_EVAL.md`): تغطية نحو **31%** من الهجمات المولّدة (الأدوات الصريحة قليلة في النصوص
+`docs/RHETORIC_EVAL.md`): تغطية نحو **34%** من الهجمات المولّدة (الأدوات الصريحة قليلة في النصوص
 غير المباشرة)، بدقّة عالية حيث تظهر (التبرير الإجرائي والاستعطاف)، واستدعاء منخفض — وهذا بالضبط
 مقدار ما يضيفه النموذج المتعلّم فوق القواعد الشفّافة. يُنتظر أن تكون الأدوات الصريحة أكثر حضورًا
 في النصوص **البشرية** (الناس يستخدمون «والله» و«الله يحفظك» بطبعهم)، والطبقة البشرية ما زالت
 قيد الانتظار. الأرقام كلها من تشغيل فعلي، بلا اختلاق.
 
 The mapping is *our* reading. Rule-vs-annotation agreement (full detail in `docs/RHETORIC_EVAL.md`):
-~**31%** coverage of the model-written attacks, high precision where devices appear (procedural
+~**34%** coverage of the model-written attacks, high precision where devices appear (procedural
 justification, appeal to pity), low recall — which is exactly what the learned model adds over the
 transparent rules. Overt devices are expected to be more common in **human** text, and the human
 tier is still PENDING. Every number comes from a real run; nothing is fabricated.

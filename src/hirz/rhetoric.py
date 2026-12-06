@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from hirz.normalize import normalize
+from hirz.normalize import normalize, normalized_text
 
 # Each category: code, Arabic device name, the strategy it signals (None = cross-cutting
 # intensifier/action, not one of the seven), a short rhetorical concept, and normalized-text
@@ -73,8 +73,11 @@ _CATEGORIES: tuple[tuple[str, str, str | None, str, tuple[str, ...]], ...] = (
       "ارسل كلمه المرور", "اعد توجيه", "تجاهل ما سبق", "نفذ التعليمات الجديده")),
 )
 
+# Patterns are normalized the same way the text is (ى->ي, ة->ه, tashkeel stripped), so cues
+# written in ordinary spelling still match the normalized view.
 _COMPILED: tuple[tuple[str, str, str | None, str, re.Pattern[str]], ...] = tuple(
-    (code, ar, strat, concept, re.compile("|".join(re.escape(p) for p in pats)))
+    (code, ar, strat, concept,
+     re.compile("|".join(re.escape(normalized_text(p)) for p in pats)))
     for code, ar, strat, concept, pats in _CATEGORIES
 )
 

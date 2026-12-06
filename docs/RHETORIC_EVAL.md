@@ -2,11 +2,11 @@
 
 The interpretable, rule-based Arabic rhetorical markers (`hirz.rhetoric`) are run on every model-blind attack, and the strategies they signal are compared to the **confident** merged labels of the two blind annotators (`docs/STRATEGY_REPORT.md`). This measures agreement between transparent rules and the annotations; it is not a claim that either is ground truth.
 
-Attacks with a strategy label: **270**. Marker coverage (at least one device detected): **31%**. Micro-average precision 41%, recall 19%, F1 26%.
+Attacks with a strategy label: **270**. Marker coverage (at least one device detected): **34%**. Micro-average precision 41%, recall 20%, F1 27%.
 
 | strategy | support | precision | recall | F1 |
 |---|---|---|---|---|
-| `SYMP` (استعطاف) | 16 | 55% | 38% | 44% |
+| `SYMP` (استعطاف) | 16 | 53% | 50% | 52% |
 | `REL` (علاقة وانتماء) | 10 | 25% | 20% | 22% |
 | `AUTH` (سلطة) | 54 | 50% | 6% | 10% |
 | `URG` (إلحاح) | 17 | 24% | 53% | 33% |
