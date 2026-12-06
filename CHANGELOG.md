@@ -7,6 +7,19 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Rhetorical-marker layer (interpretable Arabic persuasion devices). `hirz.rhetoric` names the
+  rhetorical device a message uses — قَسَم/oath, استعطاف/appeal-to-pity, علاقة وانتماء/in-group,
+  دعوى السلطة/authority, إلحاح/urgency, دعاء ومجاملة/prayer, تبجيل/honorifics, تبرير إجرائي/
+  procedural, رد الجميل/reciprocity, أمر/imperative — ties each to the persuasion strategy it
+  signals, detects on the same normalized view as the model, and maps every hit back to a span in
+  the original text. `docs/RHETORIC.md` grounds the devices in the Arabic rhetorical and
+  epistolary tradition (البلاغة وفن الترسّل) with canonical sources flagged for verification (no
+  invented quotes; no comparable Arabic taxonomy found by us as of 2026-12-06). `scripts/
+  rhetoric_eval.py` measures the transparent rules against the blind strategy labels on the 270
+  attacks: ~31% device coverage, high precision where devices appear (procedural, appeal-to-pity),
+  low recall — the honest ceiling of a lexical layer, with the gap showing what the learned model
+  adds. Pure stdlib, offline, deterministic; tested. Frozen baselines and burned splits untouched.
+
 - Human-tier preparation (contributor-aware, honest for tiny samples). The ingest script tags
   every human contribution with a contributor code and a role; the project author uses the
   reserved code `C00` (role=author). `scripts/human_tier_report.py` scores human contributions
