@@ -5,6 +5,7 @@
   "description": "Offline JavaScript runtime and JS<->Python parity tests for the Hirz detector.",
   "type": "module",
   "scripts": {
-    "parity": "node web/tests/parity.mjs"
+    "parity": "node web/tests/parity.mjs",
+    "parity:layers": "node web/tests/layers_parity.mjs"
   }
 }

@@ -7,6 +7,19 @@ All notable changes to Hirz are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Hirz Arena (`web/arena.html`): a single self-contained, offline red-team game. The player writes
+  an Arabic injection and tries to beat three guards — L1 (English regex baseline), L2 (Arabic
+  regex baseline), L3 (Hirz at the conformal 5% threshold) — with a live "why" panel showing the
+  risk score, the rhetorical devices named in Arabic, the dialect register, and the obfuscation the
+  normalizer removed, plus in-browser conformal calibration (with a small-sample warning), a local
+  scoreboard, consented local export, and an honest About/Limits panel from the real numbers. The
+  guards and the rhetoric/dialect layers are ported to JavaScript from the frozen Python code via
+  verbatim exports (`web/baselines.json`, `web/layers.json`) and pinned by a Node parity test
+  (`web/tests/layers_parity.mjs`): 576 texts, **0 mismatches** across L1, L2, rhetoric and dialect.
+  Assembled by `scripts/build_arena.py` (inlines the model, data and JS into one ~1.1 MB file);
+  CI regenerates the exports and runs both parity suites. Offline, no API key; "valid attack" is a
+  documented heuristic with limits stated in the UI. Frozen baselines and burned splits untouched.
+
 - Dialect-aware layer (register heuristic + regional cues). `hirz.dialect` reads the Arabic
   register — MSA / Gulf / code-switch — with transparent whole-word rules on the normalized view;
   measured against the benchmark's own `language_variant` labels it reaches **84% accuracy** on

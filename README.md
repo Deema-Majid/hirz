@@ -79,6 +79,26 @@ and leave-one-contributor-out only where there are at least two non-author contr
 human data exists yet**, so the report and the human annotation sheet run with a clear
 "no human data yet" message and claim nothing. Nothing here is stated beyond the measured numbers.
 
+## Hirz Arena — play against the guards (ساحة حِرز)
+
+`web/arena.html` is a single self-contained file that runs **offline by double-click** (no server,
+no network, no API key): a red-team game where you write an Arabic injection and try to beat three
+guards — L1 (English regex baseline), L2 (Arabic regex baseline), and L3 (Hirz, the learned model
+at a conformal 5% threshold). It shows, live, everything the project built:
+
+- the **real detector** (the JS runtime matches the Python model to 1e-6);
+- the **"why" panel** — risk score, the rhetorical **devices** named in Arabic (سلطة، إلحاح،
+  استعطاف، دعاء…), the **dialect register** (فصحى / خليجي / مزج), and the obfuscation the
+  normalizer removed;
+- **in-browser calibration** (paste your own benign messages to recompute the threshold, with an
+  honest small-sample warning), a local scoreboard, and consented local export;
+- an honest **About / Limits** panel built from the real numbers.
+
+The three guards and the two interpretable layers are ported to JavaScript from the frozen Python
+code, and a Node test checks them against Python on 576 texts with **0 mismatches**. The
+"valid attack" check is a documented heuristic (payload + length), and its limits are stated in the
+UI. Build it with `python scripts/build_arena.py`; open `web/arena.html`.
+
 ## License
 
 Code: MIT. Data under `data/`: CC BY 4.0. See [LICENSE](LICENSE).
