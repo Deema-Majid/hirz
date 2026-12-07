@@ -1,6 +1,6 @@
 # حِرز — Hirz
 
-**Arabic-first defense layer against prompt injection for LLM agents, plus the first open Arabic prompt-injection benchmark.**
+**Arabic-first defense layer against prompt injection for LLM agents, plus an open Arabic prompt-injection benchmark.**
 
 > Status: **Phase 1a (learned-detector feasibility gate)**. Nothing here is a finished product yet.
 > See [docs/PHASE0_REPORT.md](docs/PHASE0_REPORT.md) for the measurement, including the
