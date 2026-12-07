@@ -98,6 +98,20 @@ by a Node test against Python on 576 texts with **0 mismatches**. Build it with
 `python scripts/build_site.py`; open `web/index.html`. (A separate `web/arena.html`, built by
 `scripts/build_arena.py`, offers an interactive red-team mode for researchers.)
 
+## The guard — a defense layer in front of the agent (`hirz.guard`)
+
+`hirz.guard.Guard` puts Hirz **in front of** an agent's model: it inspects untrusted content and
+returns an allow/block decision with a transparent Arabic reason, offline and with no API key. Try
+the simulated demo and read the details:
+
+```bash
+python scripts/guard_demo.py
+```
+
+See [docs/GUARD.md](docs/GUARD.md). The shipped threshold is uncalibrated for your style;
+`Guard.calibrate(benign_texts)` adapts it, and the decision is one layer of defense-in-depth, not a
+sole barrier.
+
 ## License
 
 Code: MIT. Data under `data/`: CC BY 4.0. See [LICENSE](LICENSE).

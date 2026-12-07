@@ -29,11 +29,10 @@ import random
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from hirz import model as hmodel
 from hirz.normalize import (
     _INVISIBLE_CODEPOINTS,
     _REPLACE,
@@ -43,6 +42,9 @@ from hirz.normalize import (
     normalize,
     normalized_text,
 )
+
+if TYPE_CHECKING:  # training-only import; scoring/export needs no scikit-learn
+    from hirz import model as hmodel
 
 SCHEMA = "hirz-web-export/2"
 ROOT = Path(__file__).resolve().parents[2]
@@ -184,6 +186,8 @@ def load_splits() -> Splits:
 
 
 def _train_with_c(texts: list[str], labels: list[int], c: float) -> hmodel.HirzModel:
+    from hirz import model as hmodel  # noqa: PLC0415  (training-only; scoring needs no sklearn)
+
     pipe = hmodel.build_pipeline(CONFIG)
     pipe.set_params(clf__C=c)
     pipe.fit(texts, labels)
